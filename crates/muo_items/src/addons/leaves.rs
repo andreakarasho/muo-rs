@@ -10,7 +10,6 @@ use muo_server::type_registry::TypeRegistry;
 
 use crate::simple::leaf;
 
-#[allow(dead_code)]
 fn item_hue(w: &mut World, id: ItemId, value: i32) {
     crate::simple::hue(w, id, value);
 }

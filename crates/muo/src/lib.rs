@@ -1,5 +1,7 @@
 //! The engine's wiring: content registration, the network that lives beside the `World`, and the loop hooks.
 
+pub mod admin;
+
 use muo_net::CancelToken;
 use muo_net::network::{Network, NetworkConfig};
 use muo_net::ping_server::{PingConfig, PingServer};
@@ -140,11 +142,16 @@ pub struct Hooks {
     pub net: Option<NetworkHooks>,
     pub ping: Option<PingServer>,
     pub closing: Option<CancelToken>,
+    /// The admin web panel, when `admin.enabled`.
+    pub admin: Option<admin::AdminServer>,
 }
 
 impl LoopHooks for Hooks {
     /// `HandleClosed`: `PingServer.Shutdown()`, `NetState.Shutdown()`, `BanChannel.Stop()`, `ConnectionFilters.Stop()`.
     fn shutdown(&mut self, _w: &mut World) {
+        if let Some(a) = &mut self.admin {
+            a.stop();
+        }
         if let Some(t) = &self.closing {
             t.store(true, std::sync::atomic::Ordering::SeqCst);
         }

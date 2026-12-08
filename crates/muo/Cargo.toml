@@ -18,8 +18,12 @@ muo_gumps.workspace = true
 muo_commands.workspace = true
 tracing.workspace = true
 ctrlc.workspace = true
+serde_json.workspace = true
+tiny_http = "0.12"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+getrandom = "0.4.3"
+muo_primitives.workspace = true
 
 [dev-dependencies]
 muo_io.workspace = true
-muo_primitives.workspace = true
 muo_server = { workspace = true, features = ["test-support"] }

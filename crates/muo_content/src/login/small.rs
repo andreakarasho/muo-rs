@@ -209,6 +209,14 @@ impl Default for PacketThrottles {
 /// `PacketThrottles.Throttle(packetId, ns)`: `ns.Mobile is { AccessLevel: Player } && Core.TickCount -
 /// ns.GetPacketTime(packetId) < Delays[packetId]`.
 fn throttle(w: &mut World, packet_id: i32, ns: &mut muo_net::net_state::NetState) -> bool {
+    // Registered for every packet: the common no-delay case returns before any lookup.
+    let delay = usize::try_from(packet_id)
+        .ok()
+        .and_then(|i| w.resources.get::<PacketThrottles>().map(|t| t.0[i & 0xFF]))
+        .unwrap_or(0);
+    if delay <= 0 {
+        return false;
+    }
     let muo_net::net_state::Attachment::Mobile(serial) = ns.attachment else {
         return false;
     };
@@ -216,10 +224,6 @@ fn throttle(w: &mut World, packet_id: i32, ns: &mut muo_net::net_state::NetState
         .find_mobile(Serial::new(serial))
         .and_then(|m| w.mobile(m))
         .is_some_and(|m| m.access_level == AccessLevel::Player);
-    let delay = usize::try_from(packet_id)
-        .ok()
-        .and_then(|i| w.resources.get::<PacketThrottles>().map(|t| t.0[i & 0xFF]))
-        .unwrap_or(0);
     player && w.tick_count.wrapping_sub(ns.get_packet_time(packet_id)) < i64::from(delay)
 }
 
@@ -267,10 +271,10 @@ pub fn packet_throttles_initialize(w: &mut World) {
         delays[0x12] = 25; // Text Commands
         delays[0x75] = 500; // Rename request
     }
-    for (i, d) in delays.iter().enumerate() {
-        if *d > 0 {
-            crate::network::register_throttler(w, i as u8, throttle);
-        }
+    // Every id, not just the delayed ones: registrations reach the network once, at startup, so `[SetThrottle`
+    // could not add one later. A 0 delay never throttles.
+    for i in 0..=u8::MAX {
+        crate::network::register_throttler(w, i, throttle);
     }
     w.resources.get_mut::<PacketThrottles>().0 = delays;
     save_delays(w);
@@ -364,14 +368,12 @@ fn set_throttle(w: &mut World, e: &mut CommandEventArgs) {
     }
     let old = w.resources.get_mut::<PacketThrottles>().0[i];
     if old == 0 && delay > 0 {
-        crate::network::register_throttler(w, packet_id as u8, throttle);
         send_message(
             w,
             from,
             &format!("Set throttle for packet 0x{packet_id:02X} to {delay}ms."),
         );
     } else if old > 0 && delay == 0 {
-        // `RegisterThrottler(id, null)`: the registered callback never throttles a 0 delay.
         send_message(
             w,
             from,

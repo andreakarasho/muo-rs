@@ -611,8 +611,3 @@ pub(crate) fn register(types: &mut TypeRegistry) {
     types.register_mobile(&RENTED_VENDOR, &[]);
     types.register_phase_default(Phase::Configure, "RentedVendor.Configure", configure);
 }
-
-#[allow(dead_code)]
-fn _unused(w: &World, id: MobileId) {
-    let _ = (props_b::set_prompt, DateTime::MIN, w.mobile(id));
-}

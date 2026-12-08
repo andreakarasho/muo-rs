@@ -82,10 +82,6 @@ fn data_mut(w: &mut World, id: MobileId) -> Option<&mut CrierData> {
     w.mobile_mut(id)?.ext.get_mut::<CrierData>()
 }
 
-fn is_crier(w: &World, id: MobileId) -> bool {
-    data(w, id).is_some()
-}
-
 fn running(w: &World, t: TimerHandle) -> bool {
     t != TimerHandle::default() && t.running(w)
 }
@@ -612,11 +608,6 @@ pub(crate) fn register(types: &mut TypeRegistry) {
         DEFAULT_CALL_PRIORITY,
         configure,
     );
-}
-
-#[allow(dead_code)]
-fn _unused(w: &World, id: MobileId) -> bool {
-    is_crier(w, id)
 }
 
 #[cfg(test)]

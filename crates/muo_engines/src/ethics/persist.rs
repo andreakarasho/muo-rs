@@ -10,6 +10,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use muo_io::serialization::index::{EntityFileWriter, IdxTypeRef, TypeTable, anchored_time_shift};
 use muo_io::serialization::persistence::{bin_path, load_indexes};
+use muo_io::serialization::save_reader::read_file_if_exists;
 use muo_io::{GenericReader, GenericWriter, SaveReader, SaveWriter, SeekOrigin};
 use muo_primitives::hash::compute_hash64;
 use muo_primitives::{DateTime, Serial};
@@ -210,7 +211,7 @@ impl Persistence for EthicsPersistence {
         ctx: &mut LoadContext<'_>,
     ) -> Result<(), PersistError> {
         let spans = std::mem::take(&mut self.spans);
-        let Ok(bytes) = std::fs::read(bin_path(ctx.save_path, "Ethics")) else {
+        let Some(bytes) = read_file_if_exists(&bin_path(ctx.save_path, "Ethics"))? else {
             for s in spans {
                 st_mut(w).entities.shift_remove(&s.serial);
             }

@@ -2,7 +2,6 @@
 //! `BaseEscortable`. `StaticMLQuester` is true for both, so they use the quest list registered for their class
 //! (`muo_mobiles::npcs::townfolk::is_static_ml_quester`).
 
-use muo_content::creature::BASE_CREATURE_C;
 use muo_mobiles::npcs::townfolk::{
     BASE_ESCORTABLE, BASE_ESCORTABLE_C, EscortClass, default_destinations, escort_make_with,
 };
@@ -125,9 +124,4 @@ pub static SHOUTS: &[(&str, fn(&mut World, MobileId, MobileId))] =
 pub fn register(types: &mut TypeRegistry) {
     types.register_mobile(&BRAVEHORN, &[]);
     types.register_mobile(&LISSBET, &[]);
-}
-
-#[allow(dead_code)]
-fn unused() -> &'static muo_content::creature::CreatureType {
-    &BASE_CREATURE_C
 }

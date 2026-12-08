@@ -37,8 +37,6 @@ use super::common::{mobile_of, mobile_string, name_of, send};
 use super::hooks::hooks;
 use crate::m_z::warning;
 
-const LABEL_COLOR: i32 = 0x7FFF;
-const SELECTED_COLOR: i32 = 0x421F;
 const LABEL_COLOR32: i32 = 0xFFFFFF;
 const SELECTED_COLOR32: i32 = 0x8080FF;
 
@@ -3515,11 +3513,6 @@ pub fn configure(w: &mut World) {
         }),
     );
 }
-
-#[allow(dead_code)]
-const _UNUSED: (i32, i32) = (LABEL_COLOR, SELECTED_COLOR);
-#[allow(dead_code)]
-const _UNUSED2: i32 = SELECTED_COLOR32;
 
 #[cfg(test)]
 mod prompt_tests {

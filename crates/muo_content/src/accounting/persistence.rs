@@ -11,6 +11,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use muo_io::serialization::index::{EntityFileWriter, IdxTypeRef, TypeTable, anchored_time_shift};
 use muo_io::serialization::persistence::{bin_path, load_indexes};
+use muo_io::serialization::save_reader::read_file_if_exists;
 use muo_io::{GenericReader, GenericWriter, SaveReader, SaveWriter, SeekOrigin};
 use muo_primitives::{DateTime, Serial};
 use muo_server::World;
@@ -102,15 +103,13 @@ impl Persistence for AccountsPersistence {
     ) -> Result<(), PersistError> {
         let file = bin_path(ctx.save_path, "Accounts");
         let spans = std::mem::take(&mut self.spans);
-        let bytes = match std::fs::read(&file) {
-            Ok(b) => b,
-            Err(_) => {
-                // No bin: every indexed account is gone.
-                for s in spans {
-                    accounts(w).remove(AccountId(s.serial.value()));
-                }
-                return Ok(());
+        // A bin that exists but can't be read stops the load: dropping its accounts would save that loss.
+        let Some(bytes) = read_file_if_exists(&file)? else {
+            // No bin: every indexed account is gone.
+            for s in spans {
+                accounts(w).remove(AccountId(s.serial.value()));
             }
+            return Ok(());
         };
         self.estimated = bytes.len() as u64;
         let mut reader = SaveReader::new(&bytes)

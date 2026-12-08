@@ -14,10 +14,10 @@ use muo_server::type_registry::{Phase, TypeRegistry};
 
 use super::games::{
     self, EVENT_CONTROLLER, EventCtrl, GameKind, TeamInfo, alert, board_deserialize,
-    board_double_click, board_serialize, color_of, ctrl, ctrl_mut, display_board, facet,
-    find_owner, new_board, new_controller, team, team_mut, team_of,
+    board_double_click, board_serialize, color_of, ctrl, display_board, facet, find_owner,
+    new_board, new_controller, team, team_mut, team_of,
 };
-use super::{ctx, duel_context_of, flow};
+use super::{ctx, flow};
 
 const SOLID_FLAG_HUE: i32 = 0x4001;
 
@@ -459,7 +459,7 @@ pub static CTF_CONTROLLER: ItemType = ItemType {
         }
         if version >= 1 {
             let n = r.read_encoded_int()?.max(0) as usize;
-            c.teams = Vec::with_capacity(n);
+            c.teams = Vec::with_capacity(n.min(64));
             for i in 0..n {
                 c.teams.push(read_team(w, i, r)?);
             }
@@ -635,9 +635,4 @@ pub fn register(types: &mut TypeRegistry) {
         "Server.Engines.ConPVP.CTFGame.Initialize",
         initialize,
     );
-}
-
-#[allow(dead_code)]
-fn _unused() {
-    let _ = (duel_context_of, ctrl_mut);
 }

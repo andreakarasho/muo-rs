@@ -23,9 +23,9 @@ use muo_server::context_menu_entry::ContextMenuEntry;
 use muo_server::ids::{EntityId, MobileId};
 use muo_server::item::container;
 use muo_server::map::MapId;
-use muo_server::mobile::part1::{props_a, props_b};
+use muo_server::mobile::MobileType;
+use muo_server::mobile::part1::props_b;
 use muo_server::mobile::part2::messages::{self, AffixType};
-use muo_server::mobile::{MOBILE_BASE, MobileType};
 use muo_server::region::RegionId;
 use muo_server::timer::{self, TimerHandle};
 use muo_server::type_registry::{DEFAULT_CALL_PRIORITY, Phase, TypeRegistry};
@@ -1029,12 +1029,6 @@ pub(crate) fn register(types: &mut TypeRegistry) {
     );
     classes::register(types);
     crier::register(types);
-}
-
-#[allow(dead_code)]
-fn _unused(w: &mut World, id: MobileId) {
-    let _ = (&MOBILE_BASE, props_a::set_title, speeds::set_current_speed);
-    let _ = w.mobile(id);
 }
 
 /// `BaseEscortable.Destination` getter: `_destination?.Name`.

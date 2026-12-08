@@ -497,11 +497,15 @@ fn dispatch_password_check(
             .then(|| super::security::derive_phrase(current, &a.username, pw)),
         target_algorithm: current,
     };
+    // The slot can belong to a new connection by the time the verdict lands.
+    let conn = w.net_state(ns).map(|d| d.conn);
     let queued = worker::try_enqueue(
         w,
         job,
-        Box::new(|w, j, outcome| {
-            if let Some(ns) = j.ns {
+        Box::new(move |w, j, outcome| {
+            if let Some(ns) = j.ns
+                && w.net_state(ns).map(|d| d.conn) == conn
+            {
                 complete_deferred_account_login(w, ns, j.account, outcome.verified);
             }
         }),
@@ -668,6 +672,85 @@ mod tests {
         assert!(matches!(&out[1], NetOut::Send(n, b) if *n == ns && b[0] == 0xA8));
         assert_eq!(w.net_state(ns).unwrap().account.as_deref(), Some("bob"));
         let _ = acct;
+        super::super::password_worker::stop(&mut w);
+    }
+
+    /// Slots are reused: a verdict for a connection that dropped must not log in whoever has its slot now.
+    #[test]
+    fn a_verdict_does_not_reach_the_next_connection_in_its_slot() {
+        use muo_server::net_state::{NetOut, NetStateData};
+        let mut w = World::new();
+        super::super::password_worker::set_enabled_for_testing(&mut w, true);
+        create_account(&mut w, "bob", "secret");
+        let ns = NetStateId(5);
+        let connection = |conn| {
+            let mut d = NetStateData::new(0);
+            d.address = Some("127.0.0.1".parse().unwrap());
+            d.conn = conn;
+            d
+        };
+        let login = |w: &mut World, pw: &str| {
+            let mut e = AccountLoginEventArgs::new(5, "bob".into(), pw.into());
+            on_account_login(w, &mut e);
+            assert!(e.deferred);
+        };
+        w.net_states.insert(ns, connection(1));
+        login(&mut w, "secret");
+        // bob drops and a stranger gets the slot; its wrong password is queued behind bob's right one
+        w.net_states.insert(ns, connection(2));
+        login(&mut w, "wrong");
+
+        let ctx = w.core.loop_context.clone();
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        while w.net_out.is_empty() && std::time::Instant::now() < end {
+            ctx.execute_tasks(&mut w);
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        // the first thing the stranger hears is its own refusal
+        assert!(matches!(&w.net_out[0], NetOut::SetAccount(n, None) if *n == ns));
+        assert_eq!(w.net_state(ns).unwrap().account, None);
+        super::super::password_worker::stop(&mut w);
+    }
+
+    /// One address can't queue enough password checks to hold up everyone else's login.
+    #[test]
+    fn one_address_cannot_fill_the_password_queue() {
+        use super::super::password_worker::MAX_PENDING_PER_IP;
+        use muo_server::net_state::NetStateData;
+        let mut w = World::new();
+        super::super::password_worker::set_enabled_for_testing(&mut w, true);
+        create_account(&mut w, "bob", "secret");
+        let login = |w: &mut World, slot: u32| {
+            let mut d = NetStateData::new(0);
+            d.address = Some("10.0.0.9".parse().unwrap());
+            w.net_states.insert(NetStateId(slot), d);
+            let mut e = AccountLoginEventArgs::new(slot as usize, "bob".into(), "wrong".into());
+            on_account_login(w, &mut e);
+            e
+        };
+        for slot in 1..=MAX_PENDING_PER_IP {
+            assert!(login(&mut w, slot).deferred);
+        }
+        let refused = login(&mut w, 100);
+        assert!(!refused.deferred);
+        assert_eq!(refused.reject_reason, ALRReason::BadComm as u8);
+
+        // the waiting connections drop; their verdicts still free the address
+        for slot in 1..=MAX_PENDING_PER_IP {
+            w.net_states.shift_remove(&NetStateId(slot));
+        }
+        let ctx = w.core.loop_context.clone();
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        let mut slot = 200;
+        while !login(&mut w, slot).deferred {
+            assert!(
+                std::time::Instant::now() < end,
+                "the address stayed blocked"
+            );
+            ctx.execute_tasks(&mut w);
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            slot += 1;
+        }
         super::super::password_worker::stop(&mut w);
     }
 

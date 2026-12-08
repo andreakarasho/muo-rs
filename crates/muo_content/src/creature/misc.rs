@@ -4,9 +4,9 @@
 use muo_primitives::{BodyTable, DateTime, MessageType, TimeSpan, utility};
 use muo_server::ids::{ItemId, MobileId};
 use muo_server::map::MapId;
+use muo_server::mobile::base;
 use muo_server::mobile::part1::{props_a, props_b};
 use muo_server::mobile::part2::{effects, enumerators, messages};
-use muo_server::mobile::{AccessLevel, base};
 use muo_server::timer;
 use muo_server::world::World;
 
@@ -1503,6 +1503,3 @@ pub fn drop_backpack(w: &mut World, id: MobileId) {
 pub fn summoner(w: &World, id: MobileId) -> Option<MobileId> {
     summon_master(w, id)
 }
-
-#[allow(dead_code)]
-fn _unused(_: AccessLevel) {}

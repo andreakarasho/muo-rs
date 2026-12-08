@@ -1,12 +1,10 @@
 //! The loot tables (`LootPack`, `LootPackEntry`, `LootPackItem`, `LootPackDice`) and how
 //! a creature's pack is rolled. The tables follow the code, in declaration order.
 
-use muo_primitives::Point3D;
 use muo_server::ids::{ItemId, MobileId};
 use muo_server::mobile::part1::props_a;
 use muo_server::world::World;
 
-use crate::creature::data::cd;
 use crate::factory::{item_is, make_item};
 use crate::hooks::rnd;
 use crate::loot::{self, SpellbookType};
@@ -607,11 +605,6 @@ era_pack!(
 );
 era_pack!(ultra_rich, SE_ULTRA_RICH, AOS_ULTRA_RICH, OLD_ULTRA_RICH);
 era_pack!(super_boss, SE_SUPER_BOSS, AOS_SUPER_BOSS, OLD_SUPER_BOSS);
-
-#[allow(dead_code)]
-fn _unused(w: &World, m: MobileId, _: Point3D) -> bool {
-    cd(w, m).is_some()
-}
 
 // ---- generated tables ---------------------------------------------------------------------------------------
 

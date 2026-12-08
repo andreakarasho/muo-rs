@@ -8,7 +8,7 @@ use muo_server::mobile::AccessLevel;
 use muo_server::mobile::part2::messages;
 use muo_server::world::World;
 
-use super::{ai, ai_mut};
+use super::ai;
 use crate::creature::control::{self, control_master};
 use crate::creature::data::{cd, read};
 use crate::creature::enums::*;
@@ -519,13 +519,4 @@ pub fn derive_follower_orders(w: &mut World, master: MobileId) {
         let t = read(w, follower, None, |d| d.control_target);
         control::set_control_order(w, follower, derived, None, true, t);
     }
-}
-
-#[allow(dead_code)]
-fn _unused(w: &mut World, id: MobileId) {
-    let _ = (
-        ai_mut(w, id).is_some(),
-        MessageType::REGULAR,
-        messages::send_message,
-    );
 }

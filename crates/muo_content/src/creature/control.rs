@@ -12,7 +12,7 @@ use muo_server::world::World;
 use super::data::{cd, cd_mut, read};
 use super::enums::*;
 use super::vtable::ctype;
-use crate::hooks::{hooks, pet_player_hooks, rnd};
+use crate::hooks::pet_player_hooks;
 use crate::mx;
 
 // ---- masters -------------------------------------------------------------------------------------------
@@ -669,9 +669,4 @@ impl super::data::CreatureData {
     fn spawner_is_none(&self, w: &World, id: MobileId) -> bool {
         w.mobile(id).is_none_or(|m| m.spawner.is_none())
     }
-}
-
-#[allow(dead_code)]
-fn unused() {
-    let _ = (rnd::double, hooks);
 }

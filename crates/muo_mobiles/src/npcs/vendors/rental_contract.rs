@@ -4,7 +4,6 @@
 use std::rc::Rc;
 
 use muo_content::mx;
-use muo_content::vendor::banker;
 use muo_gumps::m_z::ops::RentalView;
 use muo_gumps::m_z::vendor_rental::{OfferKind, RentalGump, contract_display_to};
 use muo_io::{GenericReader, GenericWriter};
@@ -474,11 +473,6 @@ pub(crate) fn contract_accept(
     }
     delete(w, c);
     Ok(())
-}
-
-#[allow(dead_code)]
-fn _unused() {
-    let _ = banker::get_balance;
 }
 
 pub(crate) fn register(types: &mut TypeRegistry) {

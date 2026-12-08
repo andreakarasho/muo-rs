@@ -13,6 +13,7 @@
 //! reads no net state); it costs a hash, not correctness.
 
 use std::collections::{HashMap, VecDeque};
+use std::net::IpAddr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
@@ -30,6 +31,9 @@ use super::security::{self, PasswordProtectionAlgorithm};
 /// Backstop, not a flood defense: connections are capped at 4096 and `SentFirstPacket` holds a connection to one
 /// pending verify, so this can only trip if that invariant breaks.
 pub const MAX_PENDING: usize = 4096;
+
+/// Pending verifies one address may hold, so one address can't queue its way in front of everyone's login.
+pub const MAX_PENDING_PER_IP: u32 = 3;
 
 /// How long the worker waits before it re-checks the save gate.
 const SAVE_GATE_POLL: Duration = Duration::from_millis(50);
@@ -100,7 +104,9 @@ struct Thread {
 #[derive(Default)]
 pub struct PasswordWorker {
     thread: Option<Thread>,
-    continuations: HashMap<u64, OnComplete>,
+    /// Each job's continuation and the address it counts against in `per_ip`.
+    continuations: HashMap<u64, (OnComplete, Option<IpAddr>)>,
+    per_ip: HashMap<IpAddr, u32>,
     next_id: u64,
     /// `Enabled` overridden (tests).
     forced: Option<bool>,
@@ -197,9 +203,17 @@ fn execute(
 /// `Apply(job, outcome)`, on the loop.
 fn apply(w: &mut World, id: u64, job: PasswordJob, outcome: PasswordOutcome) {
     let pw = w.resources.get_mut::<PasswordWorker>();
-    let Some(done) = pw.continuations.remove(&id) else {
+    let Some((done, ip)) = pw.continuations.remove(&id) else {
         return;
     };
+    if let Some(ip) = ip
+        && let Some(n) = pw.per_ip.get_mut(&ip)
+    {
+        *n -= 1;
+        if *n == 0 {
+            pw.per_ip.remove(&ip);
+        }
+    }
     // Re-checked: a connection can drop while the result sits in the loop queue.
     if let Some(ns) = job.ns
         && w.net_state(ns).is_none_or(|d| d.cannot_send)
@@ -217,15 +231,22 @@ fn apply(w: &mut World, id: u64, job: PasswordJob, outcome: PasswordOutcome) {
     done(w, &job, &outcome);
 }
 
-/// `TryEnqueue(job)`: false when full, and the caller must then reject without verifying.
+/// `TryEnqueue(job)`: false when full, or when the job's address already has `MAX_PENDING_PER_IP` waiting, and
+/// the caller must then reject without verifying.
 pub fn try_enqueue(w: &mut World, job: PasswordJob, on_complete: OnComplete) -> bool {
+    let ip = job
+        .ns
+        .and_then(|ns| w.net_state(ns))
+        .and_then(|d| d.address);
     if w.resources.get_mut::<PasswordWorker>().thread.is_none() {
         let t = spawn(w);
         w.resources.get_mut::<PasswordWorker>().thread = Some(t);
     }
     let pw = w.resources.get_mut::<PasswordWorker>();
     let Some(t) = &pw.thread else { return false };
-    if t.pending.load(Ordering::SeqCst) >= MAX_PENDING {
+    if t.pending.load(Ordering::SeqCst) >= MAX_PENDING
+        || ip.is_some_and(|ip| pw.per_ip.get(&ip).is_some_and(|&n| n >= MAX_PENDING_PER_IP))
+    {
         return false;
     }
     let id = pw.next_id;
@@ -235,7 +256,10 @@ pub fn try_enqueue(w: &mut World, job: PasswordJob, on_complete: OnComplete) -> 
         t.pending.fetch_sub(1, Ordering::SeqCst);
         return false;
     }
-    pw.continuations.insert(id, on_complete);
+    pw.continuations.insert(id, (on_complete, ip));
+    if let Some(ip) = ip {
+        *pw.per_ip.entry(ip).or_default() += 1;
+    }
     true
 }
 

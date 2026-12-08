@@ -26,7 +26,7 @@ use muo_server::timer::{self, TimerHandle};
 use super::speech::{n0, rank};
 use super::tournament::{self, TourneyType};
 use super::trophy::{TrophyRank, new_trophy};
-use super::{DuelContext, EventGameFlags, arena, ctx, ctx_mut, duel_context_of, flow};
+use super::{EventGameFlags, arena, ctx, duel_context_of, flow};
 
 /// Which game a controller plays.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -998,11 +998,6 @@ pub fn finish_callback(w: &mut World, id: u32, ec: ItemId) {
     if let Some(win) = winner {
         flow::finish(w, id, win);
     }
-}
-
-#[allow(dead_code)]
-fn _unused(_: &dyn GenericReader, _: &dyn GenericWriter, _: &DuelContext, _: Point3D) {
-    let _ = ctx_mut;
 }
 
 // ---- boards and the owner of a carried item ------------------------------------------------------------------------

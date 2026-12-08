@@ -16,6 +16,7 @@ use muo_content::gumps::{
 use muo_content::player_mobile::{self, BobFilter, PlayerFlag};
 use muo_io::serialization::index::{EntityFileWriter, IdxTypeRef, TypeTable, anchored_time_shift};
 use muo_io::serialization::persistence::{bin_path, load_indexes};
+use muo_io::serialization::save_reader::read_file_if_exists;
 use muo_io::{GenericReader, GenericWriter, Result, SaveReader, SaveWriter, SeekOrigin};
 use muo_primitives::hash::compute_hash64;
 use muo_primitives::{DateTime, Serial};
@@ -410,7 +411,7 @@ impl Persistence for BobPersistence {
         ctx: &mut LoadContext<'_>,
     ) -> std::result::Result<(), PersistError> {
         let spans = std::mem::take(&mut self.spans);
-        let Ok(bytes) = std::fs::read(bin_path(ctx.save_path, "BOBEntries")) else {
+        let Some(bytes) = read_file_if_exists(&bin_path(ctx.save_path, "BOBEntries"))? else {
             for s in spans {
                 state_mut(w).entries.shift_remove(&s.serial);
             }

@@ -74,7 +74,7 @@ fn config(w: &World) -> Option<(Smtp, MailboxAddress)> {
 
 fn send_once(smtp: &Smtp, message: &Message) -> Result<(), String> {
     // lettre wants a process-wide provider when none is compiled in; losing the race to another installer is fine.
-    let _ = rustls::crypto::CryptoProvider::install_default(rustls_rustcrypto::provider());
+    let _ = rustls::crypto::CryptoProvider::install_default(rustls::crypto::ring::default_provider());
     let mailer = SmtpTransport::relay(&smtp.server)
         .map_err(|e| e.to_string())?
         .port(smtp.port)

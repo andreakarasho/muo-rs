@@ -547,6 +547,3 @@ pub fn register(types: &mut TypeRegistry) {
         },
     );
 }
-
-#[allow(dead_code)]
-fn _unused(_: MobileId) {}

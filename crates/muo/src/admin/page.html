@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shard admin</title>
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --line:#2c3038; --text:#e6e6e6; --dim:#9aa0a9; --accent:#d8a64a; --bad:#e06c6c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:12px; padding:8px 16px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0; flex:1; }
+  button, input, select { font:inherit; color:inherit; background:#262a31; border:1px solid var(--line); border-radius:4px; padding:4px 8px; }
+  button { cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .danger { border-color:#6b3434; }
+  main { display:grid; grid-template-columns:300px 1fr; height:calc(100vh - 45px); }
+  aside { border-right:1px solid var(--line); overflow:auto; }
+  section { padding:12px 16px; border-bottom:1px solid var(--line); }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--dim); margin:0 0 8px; }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; margin-bottom:8px; }
+  .stats b { display:block; font-size:18px; }
+  .row { display:flex; gap:6px; margin-top:6px; }
+  .row input { flex:1; min-width:0; }
+  ul { list-style:none; margin:0; padding:0; }
+  li button { width:100%; text-align:left; border:0; background:none; padding:4px 0; }
+  li button:hover { color:var(--accent); }
+  .dim { color:var(--dim); font-size:12px; }
+  #right { display:grid; grid-template-rows:auto minmax(0, 1fr) auto; min-width:0; min-height:0; }
+  #toolbar { display:flex; gap:8px; align-items:center; padding:8px 16px; border-bottom:1px solid var(--line); }
+  #mapwrap { overflow:auto; position:relative; background:#000; }
+  #map { position:relative; }
+  #map img { display:block; image-rendering:pixelated; }
+  .dot { position:absolute; width:9px; height:9px; margin:-4px 0 0 -4px; border-radius:50%; background:var(--accent); border:1px solid #000; padding:0; }
+  .dot.staff { background:#6cb6e0; }
+  .dot.sel { background:#fff; width:13px; height:13px; margin:-6px 0 0 -6px; }
+  #mapmsg { position:absolute; top:12px; left:16px; color:var(--dim); }
+  #player { padding:12px 16px; border-top:1px solid var(--line); min-height:120px; }
+  #player h3 { margin:0 0 4px; font-size:16px; }
+  #toast { position:fixed; bottom:16px; right:16px; padding:8px 12px; border-radius:4px; background:var(--panel); border:1px solid var(--line); display:none; max-width:420px; }
+  #toast.bad { border-color:var(--bad); }
+  #login { max-width:320px; margin:15vh auto; padding:24px; background:var(--panel); border:1px solid var(--line); border-radius:6px; }
+  #login label { display:block; margin:10px 0 4px; color:var(--dim); }
+  #login input { width:100%; }
+  #login .row button { flex:1; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div id="login">
+  <h1 style="font-size:18px;margin:0">Shard admin</h1>
+  <form id="loginform">
+    <label for="user">Account</label><input id="user" autocomplete="username" required>
+    <label for="pass">Password</label><input id="pass" type="password" autocomplete="current-password" required>
+    <div class="row"><button type="submit">Sign in</button></div>
+  </form>
+  <div id="choose" hidden><p class="dim">Act as which character?</p><div id="chars"></div></div>
+  <p id="loginerr" class="dim" style="color:var(--bad)" role="alert"></p>
+</div>
+
+<div id="app" hidden>
+  <header><h1>Shard admin</h1><span id="me" class="dim"></span><button id="logout">Sign out</button></header>
+  <main>
+    <aside>
+      <section>
+        <h2>Server</h2>
+        <div class="stats">
+          <div><span class="dim">Online</span><b id="online">–</b></div>
+          <div><span class="dim">Uptime</span><b id="uptime">–</b></div>
+          <div><span class="dim">Last save</span><b id="lastsave">–</b></div>
+          <div><span class="dim">Loop wait</span><b id="loopwait">–</b></div>
+        </div>
+        <div class="row"><input id="bcast" placeholder="Broadcast to everyone…" aria-label="Broadcast message"><button id="bcastbtn">Send</button></div>
+        <div class="row"><button id="save">Save world</button></div>
+      </section>
+      <section><h2>Help pages <span id="pagecount"></span></h2><ul id="pages"></ul></section>
+      <section><h2>Players</h2><ul id="players"></ul></section>
+    </aside>
+    <div id="right">
+      <div id="toolbar">
+        <label for="mapsel" class="dim">Map</label><select id="mapsel"></select>
+        <label for="zoom" class="dim">Zoom</label>
+        <select id="zoom"><option value="0.25">25%</option><option value="0.5" selected>50%</option><option value="1">100%</option><option value="2">200%</option></select>
+      </div>
+      <div id="mapwrap"><div id="map"><img id="mapimg" alt=""></div><div id="mapmsg"></div></div>
+      <div id="player"><span class="dim">Select a player on the map or in the list.</span></div>
+    </div>
+  </main>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const SCALE = 2; // tiles per image pixel, as the server draws it
+let status = null, players = [], selected = null, mapIndex = null, timers = [];
+
+function el(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  for (const k of kids) e.append(k);
+  return e;
+}
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : {
+    method: 'POST',
+    headers: { 'X-Requested-With': 'muo-admin', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  };
+  const r = await fetch(path, opts);
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== '/api/login') { showLogin(j.error); throw new Error(j.error); }
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+function toast(text, bad) {
+  const t = $('toast');
+  t.textContent = text; t.className = bad ? 'bad' : ''; t.style.display = 'block';
+  clearTimeout(t.timer); t.timer = setTimeout(() => t.style.display = 'none', 5000);
+}
+
+function showLogin(message) {
+  timers.forEach(clearInterval); timers = [];
+  $('app').hidden = true; $('login').hidden = false;
+  $('loginform').hidden = false; $('choose').hidden = true;
+  $('loginerr').textContent = message || '';
+}
+
+async function signIn(character) {
+  const body = { username: $('user').value, password: $('pass').value };
+  if (character !== undefined) body.character = character;
+  try {
+    const j = await api('/api/login', body);
+    if (j.choose) {
+      $('loginform').hidden = true; $('choose').hidden = false;
+      $('chars').replaceChildren(...j.choose.map(c =>
+        el('div', { className: 'row' }, el('button', { textContent: `${c.name} (${c.level})`, onclick: () => signIn(c.serial) }))));
+      return;
+    }
+    $('pass').value = '';
+    $('me').textContent = j.name;
+    $('login').hidden = true; $('app').hidden = false;
+    start();
+  } catch (e) { $('loginerr').textContent = e.message; }
+}
+
+$('loginform').onsubmit = e => { e.preventDefault(); signIn(); };
+$('logout').onclick = async () => { await api('/api/logout', {}).catch(() => {}); showLogin(); };
+
+function duration(s) {
+  if (s == null) return 'never';
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+}
+
+async function refreshStatus() {
+  status = await api('/api/status');
+  $('online').textContent = status.online;
+  $('uptime').textContent = duration(status.uptime_s);
+  $('lastsave').textContent = status.last_save_s == null ? 'never' : duration(status.last_save_s) + ' ago';
+  $('loopwait').textContent = status.loop_wait_ms + ' ms';
+  const sel = $('mapsel');
+  const keep = mapIndex ?? status.maps[0]?.index;
+  sel.replaceChildren(...status.maps.map(m =>
+    el('option', { value: m.index, textContent: `${m.name} (${m.players})`, selected: m.index === keep })));
+  if (mapIndex === null && keep !== undefined) setMap(keep);
+}
+
+async function refreshPlayers() {
+  players = await api('/api/players');
+  $('players').replaceChildren(...players.map(p => el('li', {}, el('button', {
+    textContent: `${p.name} — ${p.map_name}`, onclick: () => select(p.serial, true) }))));
+  drawDots();
+  drawPlayer();
+}
+
+async function refreshPages() {
+  const pages = await api('/api/pages');
+  $('pagecount').textContent = pages.length ? `(${pages.length})` : '';
+  $('pages').replaceChildren(...pages.map(p => el('li', {}, el('button', {
+    onclick: () => select(p.sender, true) },
+    el('span', { textContent: `${p.sender_name} · ${p.type} · ${duration(p.age_s)} ago` }),
+    el('div', { className: 'dim', textContent: p.message })))));
+}
+
+function currentMap() { return status?.maps.find(m => m.index === mapIndex); }
+
+function setMap(index) {
+  mapIndex = Number(index);
+  $('mapsel').value = mapIndex;
+  loadImage();
+  drawDots();
+}
+
+function loadImage() {
+  const img = $('mapimg'), msg = $('mapmsg');
+  clearTimeout(img.retry);
+  msg.textContent = '';
+  img.onload = () => { msg.textContent = ''; };
+  img.onerror = () => {
+    msg.textContent = 'Drawing the map image… the first time can take a minute.';
+    img.retry = setTimeout(() => { img.src = `/maps/${mapIndex}.png?t=${Date.now()}`; }, 5000);
+  };
+  img.src = `/maps/${mapIndex}.png`;
+  sizeMap();
+}
+
+function sizeMap() {
+  const m = currentMap(); if (!m) return;
+  const z = Number($('zoom').value);
+  const map = $('map');
+  map.style.width = (m.width / SCALE * z) + 'px';
+  map.style.height = (m.height / SCALE * z) + 'px';
+  $('mapimg').style.width = '100%';
+}
+
+function drawDots() {
+  const z = Number($('zoom').value);
+  const map = $('map');
+  map.querySelectorAll('.dot').forEach(d => d.remove());
+  for (const p of players.filter(p => p.map === mapIndex)) {
+    const cls = 'dot' + (p.level !== 'Player' ? ' staff' : '') + (p.serial === selected ? ' sel' : '');
+    const d = el('button', { className: cls, title: p.name, onclick: () => select(p.serial) });
+    d.setAttribute('aria-label', p.name);
+    d.style.left = (p.x / SCALE * z) + 'px';
+    d.style.top = (p.y / SCALE * z) + 'px';
+    map.append(d);
+  }
+}
+
+function select(serial, center) {
+  selected = serial;
+  const p = players.find(p => p.serial === serial);
+  if (p && p.map !== null && p.map !== mapIndex) setMap(p.map);
+  drawDots();
+  drawPlayer();
+  if (p && center) {
+    const z = Number($('zoom').value), wrap = $('mapwrap');
+    wrap.scrollTo(p.x / SCALE * z - wrap.clientWidth / 2, p.y / SCALE * z - wrap.clientHeight / 2);
+  }
+}
+
+async function act(action, extra = {}) {
+  try {
+    const j = await api('/api/action', { action, serial: selected, ...extra });
+    toast(j.message);
+    refreshPlayers();
+  } catch (e) { toast(e.message, true); }
+}
+
+function drawPlayer() {
+  const box = $('player');
+  const p = players.find(p => p.serial === selected);
+  if (!p) {
+    box.replaceChildren(el('span', { className: 'dim', textContent: selected ? 'That player is no longer online.' : 'Select a player on the map or in the list.' }));
+    return;
+  }
+  if (box.dataset.serial === String(p.serial) && box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') {
+    return; // don't wipe what staff are typing
+  }
+  box.dataset.serial = p.serial;
+  const facts = [p.level, p.account && `account ${p.account}`, `${p.map_name} ${p.x}, ${p.y}, ${p.z}`, p.region,
+    p.squelched && 'squelched', p.jailed && 'jailed'].filter(Boolean).join(' · ');
+  const msg = el('input', { placeholder: 'Message to player…' }); msg.setAttribute('aria-label', 'Message to player');
+  const reason = el('input', { placeholder: 'Jail reason' }); reason.setAttribute('aria-label', 'Jail reason');
+  const hours = el('input', { placeholder: 'Ban hours (blank = permanent)', type: 'number', min: '0' }); hours.setAttribute('aria-label', 'Ban hours');
+  box.replaceChildren(
+    el('h3', { textContent: p.name }),
+    el('div', { className: 'dim', textContent: facts }),
+    el('div', { className: 'row' },
+      el('button', { textContent: 'Kick', onclick: () => confirm(`Kick ${p.name}?`) && act('kick') }),
+      el('button', { textContent: p.squelched ? 'Unsquelch' : 'Squelch', onclick: () => act(p.squelched ? 'unsquelch' : 'squelch') })),
+    el('div', { className: 'row' }, msg, el('button', { textContent: 'Message', onclick: () => act('message', { text: msg.value }) })),
+    el('div', { className: 'row' }, reason, el('button', { textContent: 'Jail', onclick: () => confirm(`Jail ${p.name}?`) && act('jail', { reason: reason.value }) })),
+    el('div', { className: 'row' }, hours, el('button', { className: 'danger', textContent: 'Ban account',
+      onclick: () => confirm(`Ban the account of ${p.name}${hours.value ? ` for ${hours.value} hours` : ' permanently'}?`) &&
+        act('ban', hours.value ? { hours: Number(hours.value) } : {}) })));
+}
+
+$('mapsel').onchange = e => setMap(e.target.value);
+$('zoom').onchange = () => { sizeMap(); drawDots(); select(selected, true); };
+$('bcastbtn').onclick = async () => {
+  if (!$('bcast').value.trim()) return;
+  try { toast((await api('/api/action', { action: 'broadcast', text: $('bcast').value })).message); $('bcast').value = ''; }
+  catch (e) { toast(e.message, true); }
+};
+$('save').onclick = async () => {
+  if (!confirm('Save the world now? The game pauses while it saves.')) return;
+  try { toast((await api('/api/action', { action: 'save' })).message); } catch (e) { toast(e.message, true); }
+};
+
+function start() {
+  const safe = f => () => f().catch(e => console.warn(e));
+  safe(refreshStatus)().then(safe(refreshPlayers));
+  safe(refreshPages)();
+  timers.push(setInterval(safe(refreshStatus), 5000), setInterval(safe(refreshPlayers), 2000), setInterval(safe(refreshPages), 10000));
+}
+
+// Signed in already (a reload)? The status call answers 401 if not.
+api('/api/status').then(s => { $('login').hidden = true; $('app').hidden = false; start(); }).catch(() => {});
+</script>
+</body>
+</html>

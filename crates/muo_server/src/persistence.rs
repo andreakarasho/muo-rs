@@ -11,6 +11,7 @@
 //! - The console questions of the loaders ("Delete the object and continue? (y/n/a)") go through [`LoadPrompt`].
 
 use std::io::{IsTerminal, Write};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 
 use muo_io::serialization::index::deserialize_exact;
@@ -211,16 +212,26 @@ impl<T: GenericPayload> Persistence for GenericPersistence<T> {
     ) -> Result<(), PersistError> {
         let name = self.payload.name().to_owned();
         let file = bin_path(ctx.save_path, &name);
-        let Some(bytes) = read_file_if_exists(&file)?.filter(|b| !b.is_empty()) else {
+        let Some(bytes) = read_file_if_exists(&file)? else {
             return Ok(());
         };
         self.estimated = bytes.len() as u64;
         // These payloads carry no anchor of their own; they inherit the save-wide shift stamped while the entity
         // indexes were read (indexes always load before persistence payloads).
         let shift = w.load_time_shift_ticks;
-        let result = deserialize_exact(&bytes, Some(ctx.types_db), shift, |r| {
-            self.payload.deserialize(w, r)
-        });
+        // An empty file is never written (see `write_generic_file`), and a panic in a payload is a bad file too.
+        let result = if bytes.is_empty() {
+            Err("The file is empty.".to_owned())
+        } else {
+            let payload = &mut self.payload;
+            catch_unwind(AssertUnwindSafe(|| {
+                deserialize_exact(&bytes, Some(ctx.types_db), shift, |r| {
+                    payload.deserialize(w, r)
+                })
+            }))
+            .unwrap_or_else(|_| Err(IoError::InvalidData("panic".into())))
+            .map_err(|e| e.to_string())
+        };
         if let Err(e) = result {
             ctx.prompt.write_line(&format!(
                 "***** Bad deserialize of {} *****",
@@ -304,5 +315,52 @@ impl Persistence for RawPersistence {
 
     fn estimated_size(&self) -> u64 {
         self.bin.len() as u64
+    }
+}
+
+#[cfg(test)]
+mod generic_load_tests {
+    use super::*;
+
+    /// Panics while reading: a content deserializer with a bug.
+    struct Panics;
+    impl GenericPayload for Panics {
+        fn name(&self) -> &str {
+            "Panics"
+        }
+        fn serialize(&mut self, _: &World, _: &mut dyn GenericWriter) {}
+        fn deserialize(&mut self, _: &mut World, _: &mut dyn GenericReader) -> muo_io::Result<()> {
+            panic!("bad data")
+        }
+    }
+
+    /// The load's answer to "Skip this file and continue?" when the file holds `bytes`.
+    fn load(name: &str, bytes: &[u8], answer: &str) -> (Result<(), PersistError>, String) {
+        let dir = std::env::temp_dir().join(format!("muo-generic-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("Panics")).unwrap();
+        std::fs::write(bin_path(&dir, "Panics"), bytes).unwrap();
+        let mut w = World::new();
+        let types_db = TypesDb::default();
+        let mut prompt = ScriptedPrompt::answering(&[answer]);
+        let mut ctx = LoadContext {
+            save_path: &dir,
+            types_db: &types_db,
+            prompt: &mut prompt,
+        };
+        let r = GenericPersistence::new(Panics).deserialize(&mut w, &mut ctx);
+        let _ = std::fs::remove_dir_all(&dir);
+        (r, prompt.output)
+    }
+
+    #[test]
+    fn a_bad_file_asks_instead_of_crashing() {
+        let (r, out) = load("panic", &[1, 2, 3], "n");
+        assert!(r.is_err());
+        assert!(out.contains("Skip this file"), "{out}");
+        assert!(load("panic-skip", &[1, 2, 3], "y").0.is_ok());
+        // empty is never written, so it is a bad file, not "nothing saved"
+        let (r, out) = load("empty", &[], "n");
+        assert!(r.is_err() && out.contains("empty"), "{out}");
     }
 }

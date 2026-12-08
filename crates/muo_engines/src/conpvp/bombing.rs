@@ -1068,7 +1068,7 @@ pub static BR_CONTROLLER: ItemType = ItemType {
             c.br.bomb_home = r.read_point3d()?;
             c.duration = TimeSpan::from_ticks(r.read_time_span_ticks()?);
             let n = r.read_encoded_int()?.max(0) as usize;
-            c.teams = Vec::with_capacity(n);
+            c.teams = Vec::with_capacity(n.min(64));
             for i in 0..n {
                 c.teams.push(read_team(w, i, r)?);
             }

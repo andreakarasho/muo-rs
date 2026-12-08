@@ -16,7 +16,7 @@ use muo_server::timer::{self, TimerHandle};
 use muo_server::type_registry::TypeRegistry;
 use std::collections::HashMap;
 
-use super::util::{delete, msg};
+use super::util::msg;
 use crate::simple::leaf;
 
 // ---- GiftBox, HolidayGiftBoxes ----
@@ -652,11 +652,6 @@ pub(super) fn configure(w: &mut World) {
         super::hue(w, id, hue);
         true
     });
-}
-
-#[allow(dead_code)]
-fn unused(w: &mut World, id: ItemId) {
-    delete(w, id);
 }
 
 // ---- SnowGlobes ----

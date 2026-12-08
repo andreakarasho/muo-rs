@@ -3,7 +3,6 @@
 use muo_content::creature::data::cd_mut;
 use muo_content::creature::enums::{AIType, FightMode};
 use muo_content::factory;
-use muo_primitives::utility;
 use muo_server::World;
 use muo_server::ids::{ItemId, MobileId};
 use muo_server::item::base as ibase;
@@ -19,12 +18,6 @@ pub(crate) fn add_hue(w: &mut World, id: MobileId, name: &str, hue: i32) -> Opti
     ibase::set_hue(w, it, hue);
     items::add_item(w, id, it);
     Some(it)
-}
-
-/// `AddItem(new T(Utility.RandomNondyedHue()))`: the hue is rolled before the constructor.
-pub(crate) fn add_nondyed(w: &mut World, id: MobileId, name: &str) {
-    let hue = utility::random_nondyed_hue(&mut w.rng);
-    add_hue(w, id, name, hue);
 }
 
 /// `Race.<name>`.

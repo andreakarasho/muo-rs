@@ -2,7 +2,7 @@
 //! hills, boards), `HillOfTheKing`, `KHBoard` and the game's rules.
 
 use muo_io::{GenericReader, GenericWriter};
-use muo_primitives::{MessageType, TimeSpan};
+use muo_primitives::TimeSpan;
 use muo_server::World;
 use muo_server::ids::{ItemId, MobileId};
 use muo_server::item::{ITEM_BASE, ItemType, ops};
@@ -425,12 +425,12 @@ pub static KH_CONTROLLER: ItemType = ItemType {
             c.duration = TimeSpan::from_ticks(r.read_time_span_ticks()?);
             c.boards = r.read_item_list(w)?;
             let n = r.read_encoded_int()?.max(0) as usize;
-            c.hills = Vec::with_capacity(n);
+            c.hills = Vec::with_capacity(n.min(64));
             for _ in 0..n {
                 c.hills.push(r.read_item(w)?);
             }
             let n = r.read_encoded_int()?.max(0) as usize;
-            c.teams = Vec::with_capacity(n);
+            c.teams = Vec::with_capacity(n.min(64));
             for i in 0..n {
                 c.teams.push(read_team(i, r)?);
             }
@@ -558,9 +558,4 @@ pub fn register(types: &mut TypeRegistry) {
     types.register_item(&KH_BOARD, &[]);
     types.register_item(&HILL_OF_THE_KING, &[]);
     types.register_item(&KH_CONTROLLER, &[]);
-}
-
-#[allow(dead_code)]
-fn _unused() {
-    let _ = MessageType::REGULAR;
 }

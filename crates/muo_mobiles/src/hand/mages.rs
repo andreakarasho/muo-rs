@@ -7,7 +7,6 @@ use muo_server::World;
 use muo_server::ids::{ItemId, MobileId};
 use muo_server::mobile::part1::props_b;
 
-use super::ctors::add_nondyed;
 use crate::common::rnd;
 
 /// The human body of the evil mages before Core.UOR: skin, hair and facial hair.
@@ -111,10 +110,4 @@ pub fn summoned_air_elemental_deserialize(
         crate::common::base_sound_id(w, id, 655);
     }
     Ok(())
-}
-
-#[allow(dead_code)]
-fn _unused(w: &mut World) {
-    let _ = add_nondyed;
-    let _ = w;
 }

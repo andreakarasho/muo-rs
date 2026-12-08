@@ -2,7 +2,7 @@
 
 use muo_primitives::MessageType;
 use muo_primitives::dotnet::InvariantCase;
-use muo_primitives::{DateTime, Point2D, Point3D, TimeSpan};
+use muo_primitives::{Point2D, Point3D, TimeSpan};
 use muo_server::World;
 use muo_server::ids::MobileId;
 use muo_server::map::MapId;
@@ -429,9 +429,6 @@ pub fn configure_name_lists(w: &mut World, base_dir: &std::path::Path) -> Result
         .map_err(|e| format!("Failed to deserialize {}: {e}.", path.display()))?;
     load_name_lists(w, &text)
 }
-
-#[allow(dead_code)]
-fn _unused(_: DateTime) {}
 
 #[cfg(test)]
 mod tests {

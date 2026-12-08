@@ -11,8 +11,8 @@ use muo_server::world::World;
 
 use super::core::{self, SPAWNER, kind_of_type};
 use super::{
-    DEFAULT_MAX_DELAY, DEFAULT_MAX_SPAWN_ATTEMPTS, DEFAULT_MIN_DELAY, Entry, Kind,
-    SpawnPositionMode, SpawnerData, data, data_mut,
+    DEFAULT_MAX_DELAY, DEFAULT_MAX_SPAWN_ATTEMPTS, DEFAULT_MIN_DELAY, Entry, SpawnPositionMode,
+    SpawnerData, data, data_mut,
 };
 
 const BASE_VERSION: i32 = 13;
@@ -485,6 +485,3 @@ pub fn parse_guid(s: &str) -> Option<Guid> {
     }
     Some(Guid(b))
 }
-
-#[allow(dead_code)]
-fn _kind(_: Kind) {}

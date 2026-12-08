@@ -14,8 +14,6 @@ use muo_server::item::{ITEM_BASE, ItemType, ops};
 use muo_server::serialization_ext::{ReadEntityExt, WriteEntityExt};
 use muo_server::type_registry::TypeRegistry;
 
-use super::DuelState;
-
 // ---- Ladder -------------------------------------------------------------------------------------------------------
 
 /// `LadderEntry`.
@@ -429,9 +427,6 @@ pub fn register(types: &mut TypeRegistry) {
     types.register_item(&LADDER_CONTROLLER, &[]);
     types.register_item(&PREFERENCES_CONTROLLER, &[]);
 }
-
-#[allow(dead_code)]
-fn _unused(_: &DuelState) {}
 
 #[cfg(test)]
 mod tests {

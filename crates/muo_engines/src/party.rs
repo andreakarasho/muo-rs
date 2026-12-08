@@ -6,7 +6,7 @@
 
 use indexmap::{IndexMap, IndexSet};
 use muo_content::context_menus::{ContextMenuHooks, PartyInfo};
-use muo_content::hooks::{WorldHooks, world_hooks};
+use muo_content::hooks::WorldHooks;
 use muo_content::items::common::hooks_mut as common_item_hooks_mut;
 use muo_content::mx;
 use muo_content::network::incoming_game::{GameHooks, PartyHandler};
@@ -894,11 +894,6 @@ pub fn initialize(w: &mut World) {
         |w, e| on_login(w, e.0),
     );
     muo_content::player_mobile::subscribe_death(w, on_player_death);
-}
-
-#[allow(dead_code)]
-fn _unused(w: &World) -> bool {
-    world_hooks(w).is_some()
 }
 
 #[cfg(test)]

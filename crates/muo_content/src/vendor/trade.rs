@@ -41,12 +41,6 @@ fn say_to_text(w: &mut World, id: MobileId, to: MobileId, text: &str) {
     speech::say_to_ascii(w, id, to, true, text);
 }
 
-fn delete_item(w: &mut World, id: ItemId) {
-    if let Some(t) = w.item(id).map(|i| i.ty) {
-        (t.delete)(w, id);
-    }
-}
-
 /// `LookupDisplayObject(obj)`: the buy entry whose display entity is `obj`.
 fn lookup_display_object(w: &World, vendor: MobileId, obj: EntityId) -> Option<usize> {
     data(w, vendor)?
@@ -840,9 +834,4 @@ fn bulk_order_info_entry() -> ContextMenuEntry {
         }
     }));
     e
-}
-
-#[allow(dead_code)]
-fn _unused() {
-    let _ = delete_item;
 }

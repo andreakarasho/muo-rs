@@ -545,6 +545,9 @@ fn reset_scores(w: &mut World, id: ItemId, value: i32) {
 }
 
 fn transfer_score(w: &mut World, id: ItemId, from: MobileId, to_position: i32, amount: i32) {
+    if amount <= 0 {
+        return; // a negative amount would pass the "has enough" check and pull points from the other seat
+    }
     let d = g(w, id);
     let from_pos = player_index(&d.players, from);
     let to = d

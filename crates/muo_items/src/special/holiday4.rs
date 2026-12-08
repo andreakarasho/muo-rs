@@ -10,7 +10,7 @@ use muo_content::items::interfaces::register_dyable;
 use muo_content::props::{self, Kind, PropDef, Value};
 use muo_content::utilities::types::PropType;
 use muo_io::{GenericReader, GenericWriter};
-use muo_primitives::{DateTime, Point3D, TimeSpan, utility};
+use muo_primitives::{DateTime, TimeSpan, utility};
 use muo_server::World;
 use muo_server::ids::{EntityId, ItemId, MobileId};
 use muo_server::item::{ITEM_BASE, ItemType, LootType, deps, ops};
@@ -1127,6 +1127,3 @@ pub(super) fn configure(w: &mut World) {
         true
     });
 }
-
-#[allow(dead_code)]
-fn unused(_: Point3D) {}

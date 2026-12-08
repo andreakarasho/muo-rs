@@ -8,13 +8,12 @@ use muo_server::mobile::{MobileType, ResistanceType};
 use muo_server::skills::{self, SkillName};
 use muo_server::world::World;
 
-use super::data::{CreatureData, cd, cd_mut, read};
+use super::data::{CreatureData, cd_mut, read};
 use super::enums::*;
 use super::speeds;
 use super::vtable::ctype;
 use crate::hooks::rnd;
 use crate::loot_pack::LootPack;
-use crate::mx;
 
 /// `new BaseCreature(ai, mode, iRangePerception, iRangeFight)` for class `ty`: makes the mobile, its
 /// `CreatureData`, sets the speeds from the table, builds the AI and generates loot. Errors when the
@@ -380,9 +379,4 @@ pub fn pack_item(w: &mut World, id: MobileId, item: Option<ItemId>) {
     if !stackable || !muo_server::item::container::try_drop_item(w, pack, Some(id), item, false) {
         muo_server::item::container::drop_item_default(w, pack, item);
     }
-}
-
-#[allow(dead_code)]
-fn _unused(w: &World, id: MobileId) -> bool {
-    cd(w, id).is_some() && mx::alive(w, id)
 }

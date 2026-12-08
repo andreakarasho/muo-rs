@@ -10,8 +10,9 @@ use muo_io::{GenericReader, GenericWriter, IoError, Result, SeekOrigin, SpanRead
 use muo_primitives::{Serial, utility};
 use muo_server::World;
 use muo_server::ext::Ext;
-use muo_server::ids::{ItemId, MobileId};
+use muo_server::ids::{EntityId, ItemId, MobileId};
 use muo_server::item::{ITEM_BASE, ItemType, base, deps, ops};
+use muo_server::mobile::AccessLevel;
 use muo_server::net_state::NetStateId;
 use muo_server::packets::Pk;
 use muo_server::type_registry::{Phase, TypeRegistry};
@@ -354,7 +355,19 @@ fn writable_book(w: &mut World, from: MobileId, r: &mut SpanReader) -> Option<It
         return None;
     }
     let loc = ops::get_world_location(w, book);
-    if !deps::mobile_in_range(w, from, loc, 1) {
+    // The range check is x/y only, and the access check lets a book in another player's backpack through.
+    let root = ops::root_parent(w, book);
+    let map = match root {
+        Some(EntityId::Mobile(m)) => w.mobile(m)?.map,
+        Some(EntityId::Item(i)) => w.item(i)?.map,
+        None => w.item(book)?.map,
+    };
+    let mob = w.mobile(from)?;
+    let staff = mob.access_level >= AccessLevel::GameMaster;
+    if mob.map != map
+        || !deps::mobile_in_range(w, from, loc, 1)
+        || (!staff && matches!(root, Some(EntityId::Mobile(m)) if m != from))
+    {
         return None;
     }
     let ty = w.item(book)?.ty;

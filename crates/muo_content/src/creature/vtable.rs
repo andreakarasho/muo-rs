@@ -8,7 +8,7 @@ use muo_server::mobile::{MOBILE_BASE, MobileType};
 use muo_server::poison::PoisonId;
 use muo_server::world::World;
 
-use super::data::{cd, read};
+use super::data::read;
 use super::enums::*;
 use super::{control, misc, overrides, speeds};
 use crate::abilities::{self, MonsterAbility, MonsterAbilityTrigger};
@@ -794,8 +794,3 @@ pub static BASE_CREATURE: MobileType = MobileType {
     get_context_menu_entries: overrides::get_context_menu_entries,
     ..MOBILE_BASE
 };
-
-#[allow(dead_code)]
-fn _unused(w: &World, id: MobileId) -> bool {
-    cd(w, id).is_some()
-}

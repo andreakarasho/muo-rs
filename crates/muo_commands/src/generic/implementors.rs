@@ -238,6 +238,41 @@ pub fn register_command(w: &mut World, command: Rc<dyn BaseCommand>) {
     }
 }
 
+/// Runs the targeted command `name` on `obj` as `from`, for a caller with no client to target with (the admin
+/// panel): the access check `redirect` does, then `execute`. `Ok` holds the responses, `Err` the failures.
+pub fn run_direct(
+    w: &mut World,
+    from: MobileId,
+    name: &str,
+    obj: Obj,
+    args: Vec<String>,
+) -> Result<Vec<String>, Vec<String>> {
+    let command = w.resources.get::<GenericCommands>().and_then(|gc| {
+        gc.all
+            .iter()
+            .find(|c| c.spec().commands.iter().any(|n| n.eq_ic(name)))
+            .cloned()
+    });
+    let Some(command) = command else {
+        return Err(vec![NOT_SUPPORTED.into()]);
+    };
+    if level_of(w, from) < command.spec().access_level {
+        return Err(vec!["You do not have access to that command.".into()]);
+    }
+    let mut e = CommandEventArgs::new(
+        from,
+        command.spec().commands[0].clone(),
+        generate_arg_string(&args),
+        args,
+    );
+    if !command.validate_args(w, &mut e) {
+        return Err(vec!["Invalid arguments.".into()]);
+    }
+    let mut run = Run::default();
+    command.execute(w, &mut run, &e, obj);
+    run.take_result()
+}
+
 /// `Scope.Commands[name]`.
 pub fn find_command(w: &World, idx: usize, name: &str) -> Option<Rc<dyn BaseCommand>> {
     w.resources.get::<GenericCommands>()?.implementors[idx]

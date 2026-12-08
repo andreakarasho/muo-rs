@@ -2,7 +2,7 @@
 //! on to a CrowdSec local API (LAPI) as alerts, and retracts them on an unban. Delivery runs on its own thread;
 //! `report` only enqueues (bounded, drop on overflow).
 //!
-//! The HTTP client is `ureq` with rustls and the pure Rust RustCrypto provider (`crate::http_tls`).
+//! The HTTP client is `ureq` with rustls and the ring provider (`crate::http_tls`).
 
 use std::net::IpAddr;
 use std::sync::Arc;

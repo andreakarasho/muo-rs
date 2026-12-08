@@ -67,6 +67,7 @@ fn main() {
                 net,
                 ping,
                 closing,
+                admin: muo::admin::start(&mut w),
             };
             raise_timer_resolution();
             std::process::exit(run_with(&mut w, &mut hooks))

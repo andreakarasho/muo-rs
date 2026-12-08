@@ -156,11 +156,20 @@ pub fn load_indexes(save: &Path, name: &str) -> Result<Vec<(usize, Idx)>> {
     Ok(out)
 }
 
+/// `std::fs::write`, then waits for the bytes to reach the disk: the previous save is moved away right after a
+/// save completes, so a power cut must not find this one still in the OS cache.
+pub fn write_synced(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write as _;
+    let mut f = std::fs::File::create(path)?;
+    f.write_all(bytes)?;
+    f.sync_all()
+}
+
 /// `WriteSnapshot` of an entity persistence: creates `<save>/<name>/` and writes the idx and bin.
 pub fn write_entity_files(save: &Path, name: &str, idx: &[u8], bin: &[u8]) -> Result<()> {
     std::fs::create_dir_all(save.join(name))?;
-    std::fs::write(bin_path(save, name), bin)?;
-    std::fs::write(entity_idx_path(save, name), idx)?;
+    write_synced(&bin_path(save, name), bin)?;
+    write_synced(&entity_idx_path(save, name), idx)?;
     Ok(())
 }
 
@@ -170,7 +179,7 @@ pub fn write_generic_file(save: &Path, name: &str, payload: &[u8]) -> Result<()>
         return Ok(());
     }
     std::fs::create_dir_all(save.join(name))?;
-    std::fs::write(bin_path(save, name), payload)?;
+    write_synced(&bin_path(save, name), payload)?;
     Ok(())
 }
 

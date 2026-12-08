@@ -2,8 +2,6 @@
 //! state of their own (each is `[SerializationGenerator(0, false)]` or `(0)`: parent part + version 0).
 
 use muo_content::creature::{BASE_CREATURE, BASE_CREATURE_C, cd_mut};
-use muo_content::hooks::rnd;
-use muo_content::mx;
 use muo_server::World;
 use muo_server::ids::MobileId;
 use muo_server::mobile::MobileType;
@@ -137,9 +135,4 @@ pub(crate) fn register(types: &mut TypeRegistry) {
     for t in all() {
         types.register_mobile(t, &[]);
     }
-}
-
-#[allow(dead_code)]
-fn _unused(w: &mut World, id: MobileId) -> i32 {
-    mx::hits(w, id) + rnd::below(w, 1)
 }

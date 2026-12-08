@@ -7,7 +7,7 @@ use std::rc::Rc;
 use muo_primitives::{DateTime, MessageType, Point3D, TimeSpan};
 use muo_server::World;
 use muo_server::ext::Ext;
-use muo_server::ids::{EntityId, ItemId, MobileId};
+use muo_server::ids::{ItemId, MobileId};
 use muo_server::item::{ITEM_BASE, ItemType, ops};
 use muo_server::map::MapId;
 use muo_server::serialization_ext::{ReadEntityExt, WriteEntityExt};
@@ -563,9 +563,6 @@ pub fn register(types: &mut TypeRegistry) {
         types.register_item(t, &[]);
     }
 }
-
-#[allow(dead_code)]
-fn _e(_: EntityId) {}
 
 // ---- accessors of the property tables ----
 

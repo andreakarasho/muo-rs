@@ -1,11 +1,11 @@
-//! TLS config for every `ureq` agent: rustls with the pure Rust RustCrypto provider (no ring, no C or assembly).
+//! TLS config for every `ureq` agent: rustls with the ring provider.
 
 use std::sync::Arc;
 
 pub fn tls_config() -> ureq::tls::TlsConfig {
     ureq::tls::TlsConfig::builder()
         .provider(ureq::tls::TlsProvider::Rustls)
-        .unversioned_rustls_crypto_provider(Arc::new(rustls_rustcrypto::provider()))
+        .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
         .build()
 }
 

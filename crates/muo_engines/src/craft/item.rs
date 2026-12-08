@@ -21,7 +21,7 @@ use muo_server::type_registry::EntityType;
 
 use super::model::*;
 use super::state::{state, state_mut, t2a_enabled};
-use super::{context_of, set_context, system};
+use super::{context_of, set_context};
 
 /// `ConsumeType`.
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
@@ -149,10 +149,6 @@ pub fn tool_usable(w: &World, tool: Option<ItemId>) -> bool {
     tool.is_some_and(|t| {
         w.item(t).is_some_and(|i| !i.deleted()) && tool_mod::uses_remaining(w, t) > 0
     })
-}
-
-fn tool_deleted(w: &World, t: ItemId) -> bool {
-    w.item(t).is_none_or(|i| i.deleted())
 }
 
 /// `ItemIDOf(type)`.
@@ -1801,9 +1797,4 @@ pub fn resource_of(item: &CraftItem, type_res: Option<&str>) -> CraftResource {
 /// `from.Skills[skill].Base` (for the gumps).
 pub fn skill_base(w: &mut World, from: MobileId, skill: SkillName) -> f64 {
     skills::base(w, from, skill)
-}
-
-#[allow(dead_code)]
-fn _unused(_: &mut World) {
-    let _ = (system, tool_deleted);
 }

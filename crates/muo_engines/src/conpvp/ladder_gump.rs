@@ -3,7 +3,6 @@
 use muo_content::gumps::{
     DynamicGumpBuilder, DynamicGumpLogic, DynamicGumpObj, RelayInfo, send_gump_to_mobile,
 };
-use muo_io::{GenericReader, GenericWriter};
 use muo_primitives::html;
 use muo_server::World;
 use muo_server::ids::{ItemId, MobileId};
@@ -299,6 +298,3 @@ pub static LADDER_ITEM: ItemType = ItemType {
     },
     ..ITEM_BASE
 };
-
-#[allow(dead_code)]
-fn _unused(_: &dyn GenericReader, _: &dyn GenericWriter) {}

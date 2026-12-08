@@ -313,7 +313,12 @@ pub fn cast_spell_request(w: &mut World, from: MobileId, spell_id: i32, item: Op
         messages::send_message_hue(w, from, 0x22, reason.as_deref().unwrap_or(""));
         return;
     }
-    let mut book = item.filter(|&i| is_spellbook(w, i));
+    // Only a book the caster carries: the client names any serial, such as a vendor's full book.
+    let mut book = item.filter(|&i| {
+        is_spellbook(w, i)
+            && muo_server::item::ops::root_parent(w, i)
+                == Some(muo_server::ids::EntityId::Mobile(from))
+    });
     if !book.is_some_and(|b| has_spell(w, b, spell_id)) {
         book = find(w, from, spell_id);
     }

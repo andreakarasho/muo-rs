@@ -6,7 +6,7 @@
 //!
 //! `CorpseNotoriety` is `items::corpse::corpse_notoriety`, next to `Corpse`.
 
-use muo_primitives::{Point3D, Serial};
+use muo_primitives::Point3D;
 use muo_server::World;
 use muo_server::guild::GuildId;
 use muo_server::ids::MobileId;
@@ -591,9 +591,6 @@ pub fn initialize(w: &mut World) {
     w.maps.settings.allow_beneficial_handler = Some(allow_beneficial);
     w.maps.settings.allow_harmful_handler = Some(allow_harmful);
 }
-
-#[allow(dead_code)]
-fn _serial(_: Serial) {}
 
 #[cfg(test)]
 mod tests {

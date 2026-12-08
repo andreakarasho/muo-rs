@@ -170,8 +170,9 @@ impl EntityPersistence {
             }
         }
         // `ReadTypes` joins the folder with `Name/Name.tdb` twice, so the legacy .tdb of a v0/v1 index is
-        // never found and its records are skipped. Same here.
+        // never found. Unlike there, its records are asked about like any unknown type, not dropped silently.
         let mut by_hash: BTreeMap<u64, Option<EntityType>> = BTreeMap::new();
+        let mut by_legacy: BTreeMap<u32, Option<EntityType>> = BTreeMap::new();
 
         let now = DateTime::utc_now();
         let mut spans = Vec::with_capacity(idx.records.len());
@@ -181,18 +182,23 @@ impl EntityPersistence {
                 IdxTypeRef::Hash(hash) => match by_hash.get(&hash) {
                     Some(t) => *t,
                     None => {
-                        let t = match ctx.types_db.get(&hash) {
-                            Some(name) => {
-                                let found = w.types.find_type_by_hash(hash);
-                                self.resolve(w, ctx, name, found)?
-                            }
-                            None => None,
-                        };
+                        // A hash the types db doesn't name can still be a registered class, or is asked about.
+                        let name = ctx.types_db.get(&hash).cloned();
+                        let name = name.unwrap_or_else(|| format!("{hash:#018x}"));
+                        let found = w.types.find_type_by_hash(hash);
+                        let t = self.resolve(w, ctx, &name, found)?;
                         by_hash.insert(hash, t);
                         t
                     }
                 },
-                IdxTypeRef::Legacy(_) => None,
+                IdxTypeRef::Legacy(i) => match by_legacy.get(&i) {
+                    Some(t) => *t,
+                    None => {
+                        let t = self.resolve(w, ctx, &format!("legacy type #{i}"), None)?;
+                        by_legacy.insert(i, t);
+                        t
+                    }
+                },
             };
             let Some(t) = t else { continue };
             let created = r.created_ticks.map_or(now, DateTime::from_ticks);
@@ -379,6 +385,13 @@ impl Persistence for EntityPersistence {
                 }
             }
             Ok(m) if m.len() > 0 => self.internal_deserialize(w, ctx, &data, 0)?,
+            // Every indexed entity already exists as a blank shell: an empty bin would keep (and save) them blank.
+            Ok(_) if self.spans.values().flatten().any(|s| s.length > 0) => {
+                return Err(PersistError::Failed(format!(
+                    "{} is empty but its index lists records.",
+                    data.display()
+                )));
+            }
             Ok(_) => {}
         }
         self.spans.clear();
@@ -562,4 +575,88 @@ pub(crate) fn defers(state: WorldState) -> bool {
         state,
         WorldState::Loading | WorldState::Saving | WorldState::WritingSave
     )
+}
+
+#[cfg(test)]
+mod load_tests {
+    use super::*;
+    use crate::mobile::MOBILE_BASE;
+    use crate::persistence::ScriptedPrompt;
+
+    /// A power cut can leave the bin empty while the idx lists records: loading that must fail, not keep blanks.
+    #[test]
+    fn an_empty_bin_with_records_in_its_index_stops_the_load() {
+        let dir = std::env::temp_dir().join(format!("muo-empty-bin-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut w = World::new();
+        w.types.register_mobile(&MOBILE_BASE, &[]);
+        w.new_mobile(&MOBILE_BASE);
+        let snap = EntityPersistence::mobiles().serialize(&w).unwrap();
+        snap.write(&dir).unwrap();
+        std::fs::write(bin_path(&dir, "Mobiles"), []).unwrap();
+
+        let mut w2 = World::new();
+        w2.types.register_mobile(&MOBILE_BASE, &[]);
+        let mut p = EntityPersistence::mobiles();
+        let types_db = Default::default();
+        let mut prompt = ScriptedPrompt::default();
+        let mut ctx = LoadContext {
+            save_path: &dir,
+            types_db: &types_db,
+            prompt: &mut prompt,
+        };
+        p.deserialize_indexes(&mut w2, &mut ctx).unwrap();
+        let r = p.deserialize(&mut w2, &mut ctx);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(r.is_err(), "{r:?}");
+    }
+
+    /// Loads the indexes of a `Mobiles.idx` holding one old-format record of type `ty`, with an empty types db
+    /// and no one to answer a prompt.
+    fn load_old_record(name: &str, version: i32, ty: u64) -> (Result<(), PersistError>, World) {
+        let dir = std::env::temp_dir().join(format!("muo-old-idx-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut idx = SaveWriter::new(false);
+        idx.write_i32(version);
+        idx.write_i32(1);
+        if version >= 2 {
+            idx.write_u8(2);
+            idx.write_u64(ty);
+        } else {
+            idx.write_u32(ty as u32);
+        }
+        idx.write_u32(1); // serial
+        idx.write_i64(0); // created
+        if version < 3 {
+            idx.write_i64(0); // last serialized
+        }
+        idx.write_i64(0);
+        idx.write_i32(0);
+        std::fs::create_dir_all(dir.join("Mobiles")).unwrap();
+        std::fs::write(dir.join("Mobiles/Mobiles.idx"), idx.as_slice()).unwrap();
+
+        let mut w = World::new();
+        w.types.register_mobile(&MOBILE_BASE, &[]);
+        let types_db = Default::default();
+        let mut prompt = ScriptedPrompt::default();
+        let mut ctx = LoadContext {
+            save_path: &dir,
+            types_db: &types_db,
+            prompt: &mut prompt,
+        };
+        let r = EntityPersistence::mobiles().deserialize_indexes(&mut w, &mut ctx);
+        let _ = std::fs::remove_dir_all(&dir);
+        (r, w)
+    }
+
+    /// Records whose type the types db doesn't name are never dropped without asking.
+    #[test]
+    fn old_records_of_unnamed_types_are_resolved_or_asked_about() {
+        let known = compute_hash64(MOBILE_BASE.full_name);
+        let (r, w) = load_old_record("known", 3, known);
+        assert!(r.is_ok() && w.mobiles.len() == 1, "{r:?}");
+        // headless: the question can't be answered, so the load stops
+        assert!(load_old_record("unknown", 3, 0xDEAD).0.is_err());
+        assert!(load_old_record("legacy", 1, 5).0.is_err());
+    }
 }

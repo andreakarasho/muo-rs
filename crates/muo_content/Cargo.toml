@@ -25,10 +25,9 @@ sha1 = "0.11.0"
 sha2 = "0.11.1"
 pbkdf2 = "0.13.0"
 getrandom = "0.4.3"
-# HTTP client (CrowdSec, the public-address lookup, the shard poller): rustls with the RustCrypto provider (pure Rust, no ring/C)
+# HTTP client (CrowdSec, the public-address lookup, the shard poller): rustls with the ring provider
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "json"] }
-rustls = { version = "0.23", default-features = false, features = ["std"] }
-rustls-rustcrypto = "0.0.2-alpha"
+rustls = { version = "0.23", default-features = false, features = ["std", "ring"] }
 lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "builder", "rustls-no-provider", "webpki-roots"] }
 # the pre-binary accounts.xml loader
 roxmltree = "0.21"

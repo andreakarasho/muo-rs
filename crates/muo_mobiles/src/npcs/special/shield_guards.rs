@@ -10,7 +10,7 @@ use muo_server::guild::GuildType;
 use muo_server::ids::MobileId;
 use muo_server::layer::Layer;
 use muo_server::mobile::MobileType;
-use muo_server::mobile::part1::{props_a, props_b};
+use muo_server::mobile::part1::props_b;
 use muo_server::mobile::part2::{items, messages};
 use muo_server::type_registry::TypeRegistry;
 
@@ -150,9 +150,4 @@ pub(crate) fn register(types: &mut TypeRegistry) {
     for t in all() {
         types.register_mobile(t, &[]);
     }
-}
-
-#[allow(dead_code)]
-fn _unused(w: &mut World, id: MobileId) {
-    props_a::set_title(w, id, None);
 }

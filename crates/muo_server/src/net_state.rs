@@ -177,6 +177,9 @@ pub struct NetStateData {
     pub description: String,
     /// Mirror of the transport's `NetState.Assistant`.
     pub assistant: Option<String>,
+    /// The transport's per-connection serial. `NetStateId` is a reused slot, so work that outlives a packet (a
+    /// password verdict, a timer) checks this to be sure it still talks to the same connection.
+    pub conn: u64,
 }
 
 impl Default for NetStateData {
@@ -202,6 +205,7 @@ impl NetStateData {
             local_end_point: None,
             description: String::new(),
             assistant: None,
+            conn: 0,
         }
     }
 }

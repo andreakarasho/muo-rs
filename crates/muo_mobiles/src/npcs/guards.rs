@@ -6,7 +6,7 @@ use muo_content::hooks::rnd;
 use muo_content::mx;
 use muo_primitives::{Direction, Point3D, Serial, TimeSpan};
 use muo_server::effects::send_location_particles;
-use muo_server::ids::{EntityId, ItemId, MobileId};
+use muo_server::ids::{ItemId, MobileId};
 use muo_server::item::base as item_base;
 use muo_server::item::effect_item::{self, DEFAULT_DURATION};
 use muo_server::layer::Layer;
@@ -713,11 +713,6 @@ pub(crate) fn register(types: &mut TypeRegistry) {
 #[cfg(test)]
 pub(crate) fn all() -> Vec<&'static MobileType> {
     vec![&WARRIOR_GUARD, &ARCHER_GUARD]
-}
-
-#[allow(dead_code)]
-fn _unused(_: EntityId, _: &dyn Fn()) {
-    let _ = item_base::set_hue;
 }
 
 #[cfg(test)]

@@ -17,7 +17,7 @@ use super::data::{cd, cd_mut, read};
 use super::enums::*;
 use super::vtable::ctype;
 use crate::abilities::{self, MonsterAbilityTrigger};
-use crate::hooks::{hooks, rnd, world_hooks};
+use crate::hooks::{hooks, rnd};
 use crate::mx;
 
 fn base_ty(w: &World, id: MobileId) -> Option<&'static muo_server::mobile::MobileType> {
@@ -948,11 +948,6 @@ pub fn revealing_action(w: &mut World, id: MobileId) {
         f(w, id); // InvisibilitySpell.StopTimer(this)
     }
     (MOBILE_BASE.revealing_action)(w, id);
-}
-
-#[allow(dead_code)]
-fn _unused(w: &World) -> bool {
-    world_hooks(w).is_some()
 }
 
 /// `GetContextMenuEntries`

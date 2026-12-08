@@ -24,7 +24,7 @@ use muo_server::timer;
 use muo_server::type_registry::TypeRegistry;
 
 use super::trophy::{TrophyRank, new_trophy};
-use super::{DuelContext, DuelPlayer, Ruleset, arena, flow, gumps, ladder, st_mut};
+use super::{DuelContext, Ruleset, arena, flow, gumps, ladder, st_mut};
 
 pub const CONTROLLER_NAME: &str = "Server.Engines.ConPVP.TournamentController";
 
@@ -1747,6 +1747,3 @@ pub fn register(types: &mut TypeRegistry) {
     types.register_item(&TOURNAMENT_SIGNUP_ITEM, &[]);
     types.register_mobile(&TOURNAMENT_REGISTRAR, &[]);
 }
-
-#[allow(dead_code)]
-fn _unused(_: DuelPlayer) {}

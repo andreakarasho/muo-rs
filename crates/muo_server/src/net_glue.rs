@@ -382,6 +382,7 @@ pub fn ensure_net_state(w: &mut World, ns: &NetState) -> NetStateId {
         d.address = Some(ns.address);
         d.local_end_point = ns.local_end_point();
         d.description = ns.to_string();
+        d.conn = ns.serial();
         sync_caps(&mut d, ns);
         w.net_states.insert(id, d);
     }

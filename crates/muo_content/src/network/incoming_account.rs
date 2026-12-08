@@ -500,6 +500,7 @@ pub fn play_character(w: &mut World, ns: &mut NetState, body: &[u8]) {
 
 /// `LoginTimer`: every 64 ms until the client version is known, then `DoLogin`.
 fn start_login_timer(w: &mut World, id: NetStateId, m: MobileId) {
+    let conn = w.net_state(id).map(|d| d.conn);
     timer::start(
         w,
         TimeSpan::from_millis(64),
@@ -507,9 +508,12 @@ fn start_login_timer(w: &mut World, id: NetStateId, m: MobileId) {
         0,
         move |w| {
             let Some(me) = timer::current(w) else { return };
-            let account = w.net_state(id).map(|d| d.account.clone());
+            let account = w
+                .net_state(id)
+                .filter(|d| Some(d.conn) == conn)
+                .map(|d| d.account.clone());
             match account {
-                // the connection is gone
+                // the connection is gone (its slot may hold a new one)
                 None => {}
                 Some(None) => w.disconnect(id, "Account was deleted during the login process."),
                 Some(Some(_)) if w.mobile(m).is_none() => {

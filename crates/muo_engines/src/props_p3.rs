@@ -5,7 +5,6 @@
 //! ethics player and the quest context.
 
 use muo_content::props::{self, Kind, PropDef, Value, kinds};
-use muo_primitives::Point3D;
 use muo_primitives::Serial;
 use muo_server::World;
 use muo_server::ids::{EntityId, ItemId, MobileId};
@@ -618,6 +617,3 @@ pub fn configure(w: &mut World) {
     // no property returns an `MLQuestContext`: its members are read over the player (as `LadderEntry`)
     props::add(w, "MLQuestContext", ML_QUEST_CONTEXT);
 }
-
-#[allow(dead_code)]
-fn _unused(_: Point3D) {}

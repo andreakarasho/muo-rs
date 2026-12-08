@@ -44,7 +44,7 @@ impl SaveWriter {
 
     /// `FileBufferWriter` on `Dispose`: creates or truncates `path` and writes the composed bytes.
     pub fn write_to_file(&self, path: &Path) -> Result<()> {
-        std::fs::write(path, &self.buffer).map_err(IoError::from)
+        super::persistence::write_synced(path, &self.buffer).map_err(IoError::from)
     }
 }
 

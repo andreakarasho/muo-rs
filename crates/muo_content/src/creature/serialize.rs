@@ -4,7 +4,7 @@
 
 use muo_io::{GenericReader, GenericWriter, Result};
 use muo_primitives::{DateTime, Point3D};
-use muo_server::ids::{ItemId, MobileId};
+use muo_server::ids::MobileId;
 use muo_server::mobile::MOBILE_BASE;
 use muo_server::serialization_ext::{ReadEntityExt, WriteEntityExt};
 use muo_server::timer;
@@ -805,6 +805,3 @@ pub fn after_deserialization(w: &mut World, id: MobileId) {
     }
     let _ = timer::stop; // keep the timer import honest for the delete timers started above
 }
-
-#[allow(dead_code)]
-fn unused(_: ItemId) {}

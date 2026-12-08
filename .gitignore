@@ -9,6 +9,7 @@ build/
 
 # Written at run time by tests and servers started from this directory
 crates/*/Configuration/
+crates/*/save-errors.log
 crates/*/Logs/
 /Configuration/
 

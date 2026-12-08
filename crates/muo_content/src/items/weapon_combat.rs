@@ -6,7 +6,7 @@
 //! suffix dispatch through the class table, like a virtual call. Everything the weapon asks of systems that live
 //! elsewhere is a hook in [`super::weapon_hooks`].
 
-use muo_primitives::{Direction, MessageType, Point3D, TimeSpan, utility};
+use muo_primitives::{MessageType, Point3D, TimeSpan, utility};
 use muo_server::World;
 use muo_server::effects::EffectLayer;
 use muo_server::ids::{EntityId, ItemId, MobileId};
@@ -2600,6 +2600,3 @@ pub fn in_weapon_range(w: &mut World, id: ItemId, attacker: MobileId, defender: 
     let range = weapon::max_range(w, id);
     combat_distance_ok(w, attacker, defender, range)
 }
-
-#[allow(dead_code)]
-fn _unused(_: Direction) {}

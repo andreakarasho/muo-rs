@@ -1012,7 +1012,7 @@ impl Account {
         ip_restrictions: bool,
     ) -> IoResult<()> {
         let n = r.read_encoded_int()?.max(0) as usize;
-        self.mobiles = Vec::with_capacity(n);
+        self.mobiles = Vec::with_capacity(n.min(16)); // a corrupt count must not ask for gigabytes
         for _ in 0..n {
             self.mobiles.push(r.read_mobile(w)?);
         }

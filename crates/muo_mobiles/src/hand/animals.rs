@@ -1,7 +1,6 @@
 //! Animals with their own state or a few overrides: Cow, Sheep, WaterElemental, Dolphin, the beetles, the hiryus,
 //! Kappa.
 
-use muo_content::creature::data::cd_mut;
 use muo_content::creature::mount::{BASE_MOUNT, BASE_MOUNT_C};
 use muo_content::creature::{BASE_CREATURE, BASE_CREATURE_C, cd, speeds};
 use muo_content::factory;
@@ -466,9 +465,4 @@ pub fn kappa_on_damage(
         }
     }
     (BASE_CREATURE.on_damage)(w, id, amount, from, will_kill);
-}
-
-#[allow(dead_code)]
-fn _unused(w: &mut World, id: MobileId) {
-    let _ = cd_mut(w, id);
 }

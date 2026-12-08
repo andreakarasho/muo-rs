@@ -5,13 +5,12 @@
 use std::rc::Rc;
 
 use indexmap::IndexMap;
-use muo_content::creature::BASE_CREATURE_C;
 use muo_content::items::cont::BACKPACK;
 use muo_content::vendor::banker;
 use muo_content::{factory, mx};
 use muo_io::{GenericReader, GenericWriter};
 use muo_multis::house;
-use muo_primitives::{DateTime, MessageType, Point3D, TimeSpan};
+use muo_primitives::{DateTime, Point3D, TimeSpan};
 use muo_server::World;
 use muo_server::context_menu_entry::ContextMenuEntry;
 use muo_server::ids::{EntityId, ItemId, MobileId};
@@ -1750,10 +1749,4 @@ pub(crate) fn register(types: &mut TypeRegistry) {
         "PlayerVendor.Configure",
         configure,
     );
-}
-
-#[allow(dead_code)]
-fn _unused(w: &mut World, id: MobileId) {
-    let _ = (&BASE_CREATURE_C, Point3D::ZERO, MessageType::REGULAR);
-    let _ = (w.mobile(id), props_a::set_title);
 }

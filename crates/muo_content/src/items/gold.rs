@@ -5,7 +5,6 @@
 
 use std::rc::Rc;
 
-use muo_io::Result;
 use muo_primitives::utility;
 use muo_server::World;
 use muo_server::ext::Ext;
@@ -973,6 +972,3 @@ pub fn register(types: &mut TypeRegistry) {
         types.register_item(ty, &[]);
     }
 }
-
-#[allow(dead_code)]
-fn _r(_: Result<()>) {}

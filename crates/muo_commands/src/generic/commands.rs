@@ -1216,10 +1216,10 @@ impl BaseCommand for KickCommand {
         if from_level <= targ_level {
             return run.log_failure("You do not have the required access level to do this.");
         }
-        let from_ns = w.mobile(from).and_then(|m| m.net_state);
+        // Only the target must be online: in game the staff always is, and the admin panel acts for staff who aren't.
         let targ_ns = w.mobile(targ).and_then(|m| m.net_state);
-        match (from_ns, targ_ns) {
-            (Some(_), Some(tns)) => {
+        match targ_ns {
+            Some(tns) => {
                 let targ_acct = w.mobile(targ).and_then(|m| m.account);
                 let from_acct = w.mobile(from).and_then(|m| m.account);
                 if let (Some(_), Some(ta)) = (from_acct, targ_acct) {
@@ -1254,8 +1254,7 @@ impl BaseCommand for KickCommand {
                     }
                 }
             }
-            (_, None) => run.log_failure("They are not online."),
-            _ => {}
+            None => run.log_failure("They are not online."),
         }
     }
 }

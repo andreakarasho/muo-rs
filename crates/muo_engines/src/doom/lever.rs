@@ -15,7 +15,7 @@ use muo_primitives::{Point3D, Rectangle2D, TimeSpan};
 use muo_server::World;
 use muo_server::effects::{self, Targeted as FxTarget};
 use muo_server::ext::Ext;
-use muo_server::ids::{EntityId, ItemId, MobileId};
+use muo_server::ids::{ItemId, MobileId};
 use muo_server::item::{ITEM_BASE, ItemType, ops};
 use muo_server::map::MapId;
 use muo_server::mobile::AccessLevel;
@@ -1203,9 +1203,6 @@ pub fn register(types: &mut TypeRegistry) {
         &["Server.Engines.Doom.LampRoomTelePorter"],
     );
 }
-
-#[allow(dead_code)]
-fn _e(_: EntityId) {}
 
 #[cfg(test)]
 mod tests {

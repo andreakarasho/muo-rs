@@ -186,6 +186,8 @@ impl World {
         match prepared {
             Ok(path) => self.core.request_snapshot(path),
             Err(e) => {
+                // No snapshot will finish this save, so nothing else would leave PendingSave.
+                self.set_state(WorldState::Running);
                 tracing::error!("Preparing to save world failed: {e}");
                 trace_exception(self.now, &e);
                 self.broadcast_staff(
@@ -555,6 +557,17 @@ mod staged_publish_tests {
             .map(|e| e.unwrap().path())
             .filter(|p| p.is_dir())
             .collect()
+    }
+
+    #[test]
+    fn a_save_that_cannot_start_leaves_the_world_running() {
+        let (mut w, root) = setup("prepfail");
+        let file = root.0.join("not-a-folder");
+        fs::write(&file, "x").unwrap();
+        w.temp_save_path = file.join("temp"); // can't be created under a file
+        w.set_state(WorldState::Running);
+        w.save();
+        assert_eq!(w.state, WorldState::Running, "the next save must still run");
     }
 
     #[test]

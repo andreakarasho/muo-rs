@@ -4,7 +4,7 @@
 
 use muo_content::misc::guild_class as gc;
 use muo_content::props::{Kind, PropDef, Value};
-use muo_content::utilities::types::{Numeric, PropType};
+use muo_content::utilities::types::PropType;
 use muo_server::guild::{self, GuildId, GuildType};
 use muo_server::ids::EntityId;
 use muo_server::mobile::AccessLevel;
@@ -318,6 +318,3 @@ pub fn configure(w: &mut World) {
     muo_content::props::add(w, "Server.Items.Guildstone", STONE);
     muo_content::props::add(w, "Server.Items.GuildstoneDeed", STONE);
 }
-
-#[allow(dead_code)]
-const _: Numeric = Numeric::Int;

@@ -11,6 +11,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use muo_io::serialization::index::{EntityFileWriter, IdxTypeRef, TypeTable, anchored_time_shift};
 use muo_io::serialization::persistence::{bin_path, load_indexes};
+use muo_io::serialization::save_reader::read_file_if_exists;
 use muo_io::{GenericReader, GenericWriter, SaveReader, SaveWriter, SeekOrigin};
 use muo_primitives::{DateTime, Serial};
 use muo_server::World;
@@ -88,14 +89,11 @@ impl Persistence for GuildsPersistence {
         ctx: &mut LoadContext<'_>,
     ) -> Result<(), PersistError> {
         let spans = std::mem::take(&mut self.spans);
-        let bytes = match std::fs::read(bin_path(ctx.save_path, "Guilds")) {
-            Ok(b) => b,
-            Err(_) => {
-                for s in spans {
-                    guild::remove_guild(w, GuildId(s.serial.value()));
-                }
-                return Ok(());
+        let Some(bytes) = read_file_if_exists(&bin_path(ctx.save_path, "Guilds"))? else {
+            for s in spans {
+                guild::remove_guild(w, GuildId(s.serial.value()));
             }
+            return Ok(());
         };
         self.estimated = bytes.len() as u64;
         let mut reader = SaveReader::new(&bytes)

@@ -297,6 +297,7 @@ impl<C> Network<C> {
     pub fn is_idle(&self) -> bool {
         self.throttled.is_empty()
             && self.throttled_pending.is_empty()
+            && self.pre_polled.is_empty()
             && self.closed.is_empty()
             && self.closed_later.is_empty()
             && !self
@@ -342,6 +343,9 @@ impl<C> Network<C> {
                 }
             }
         }
+        // The cap stopped us before WouldBlock: readiness is edge-triggered, so no new event comes for the rest.
+        self.pre_polled
+            .push((Token(LISTENER_BASE + listener_index), true, false));
     }
 
     fn handle_accept(&mut self, stream: TcpStream, remote_ip: IpAddr) {
@@ -711,6 +715,9 @@ impl<C> Network<C> {
             let Some(ns) = self.conns[id].as_mut() else {
                 continue;
             };
+            if let Some(id) = ns.check_packet_counts(ALIVE_CHECK_INTERVAL_MS / 1000) {
+                ns.disconnect(&format!("Too many packets 0x{id:02X}."));
+            }
             let had_stream = ns.stream.is_some();
             ns.check_alive(cur_ticks);
             let closed = had_stream && ns.stream.is_none();

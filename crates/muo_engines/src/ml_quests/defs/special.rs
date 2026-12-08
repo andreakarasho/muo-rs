@@ -2,7 +2,7 @@
 //! `Spellweaving.AwardTo`, `HumanInNeed.AwardTo`, the `InternalObjective` / `InternalReward` subclasses, and the
 //! overrides of `Generate`, `OnAccepted` and `GetRewards` that do more than set fields.
 
-use muo_primitives::{Point3D, TimeSpan};
+use muo_primitives::Point3D;
 use muo_server::effects::{self, Targeted};
 use muo_server::ids::{ItemId, MobileId};
 use muo_server::map::MapId;
@@ -188,6 +188,3 @@ pub fn more_ore_please_objective() -> Objective {
     Objective::collect(5, "BaseOre", td(1026585)) // ore
         .check_item(|w, item| w.item(item).is_some_and(|i| i.item_id == 6585))
 }
-
-#[allow(dead_code)]
-const _: Option<TimeSpan> = None;

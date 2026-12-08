@@ -20,7 +20,7 @@ use muo_content::items::house_deps::{self, SimpleAddon};
 use muo_primitives::{DateTime, Point3D, TimeSpan, utility};
 use muo_server::World;
 use muo_server::context_menu_entry::ContextMenuEntry;
-use muo_server::ids::{EntityId, ItemId, MobileId};
+use muo_server::ids::{ItemId, MobileId};
 use muo_server::item::{ITEM_BASE, ItemType, deps, ops};
 use muo_server::map::MapId;
 use muo_server::net_state::NetStateId;
@@ -875,6 +875,3 @@ pub(super) fn configure(w: &mut World) {
         could_fit: shield_could_fit,
     });
 }
-
-#[allow(dead_code)]
-fn unused(_: EntityId) {}

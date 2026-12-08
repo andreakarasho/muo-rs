@@ -361,9 +361,9 @@ fn wall_torch_toggles_its_graphic() {
 // ---- devices.rs and hive.rs ----
 
 use super::devices::{
-    self as dev, ARCHERY_BUTTE, ELVEN_SPINNING_WHEEL_EAST_ADDON, FLOUR_MILL_EAST_ADDON,
-    LOOM_SOUTH_ADDON, SPINNING_WHEEL_EAST_ADDON, archery_butte_new, dart_board_new,
-    flour_mill_cur_flour, flour_mill_set_cur_flour, loom_phase, loom_set_phase, pickpocket_dip_new,
+    ARCHERY_BUTTE, ELVEN_SPINNING_WHEEL_EAST_ADDON, FLOUR_MILL_EAST_ADDON, LOOM_SOUTH_ADDON,
+    SPINNING_WHEEL_EAST_ADDON, archery_butte_new, dart_board_new, flour_mill_cur_flour,
+    flour_mill_set_cur_flour, loom_phase, loom_set_phase, pickpocket_dip_new,
     spinning_wheel_begin_spin, spinning_wheel_end_spin, spinning_wheel_spinning,
 };
 use super::hive::{self, SH_TELE_COMPONENT};
@@ -560,11 +560,6 @@ fn solen_ant_hole_reads_version_zero() {
     let mut r = SaveReader::new(&v0);
     (hive::SOLEN_ANT_HOLE.deserialize)(&mut w, h2, &mut r).unwrap();
     assert_eq!(r.remaining(), 0);
-}
-
-#[allow(dead_code)]
-fn _uses(_: &dyn Fn()) {
-    let _ = dev::WATER_TROUGH_QUANTITY;
 }
 
 #[test]

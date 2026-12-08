@@ -149,14 +149,6 @@ pub fn assign_random_hair(w: &mut World, id: MobileId) {
     props_b::set_hair_hue(w, id, hue);
 }
 
-/// `Utility.AssignRandomFacialHair(m)`.
-#[allow(dead_code)]
-pub fn assign_random_facial_hair(w: &mut World, id: MobileId) {
-    muo_content::vendor::assign_random_facial_hair(w, id, 0);
-    let hue = muo_content::vendor::race_random_hair_hue(w, id);
-    props_b::set_facial_hair_hue(w, id, hue);
-}
-
 /// `new T()` by short class name.
 pub fn make_named(w: &mut World, name: &str) -> Option<ItemId> {
     match w.types.find_type_by_name(name, false, false)? {

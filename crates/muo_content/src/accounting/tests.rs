@@ -167,6 +167,36 @@ fn a_save_loads_back_the_same() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Only a missing bin means "no accounts": one that can't be read stops the load instead of dropping them all.
+#[test]
+fn an_unreadable_bin_stops_the_load() {
+    let dir = std::env::temp_dir().join(format!("muo-accounts-unreadable-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut w = World::new();
+    create_account(&mut w, "admin", "secret");
+    AccountsPersistence::default()
+        .serialize(&w)
+        .unwrap()
+        .write(&dir)
+        .unwrap();
+    let bin = muo_io::serialization::persistence::bin_path(&dir, "Accounts");
+    std::fs::remove_file(&bin).unwrap();
+    std::fs::create_dir(&bin).unwrap(); // exists, but reading it fails
+
+    let mut w2 = World::new();
+    let mut p = AccountsPersistence::default();
+    let types_db = Default::default();
+    let mut prompt = ScriptedPrompt::default();
+    let mut ctx = LoadContext {
+        save_path: &dir,
+        types_db: &types_db,
+        prompt: &mut prompt,
+    };
+    p.deserialize_indexes(&mut w2, &mut ctx).unwrap();
+    assert!(p.deserialize(&mut w2, &mut ctx).is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 // ---- password worker, account passwords, account handler ------------------------------------------------------------
 
 mod behavior_tests {

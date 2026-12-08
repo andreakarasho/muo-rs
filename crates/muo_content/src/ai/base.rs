@@ -3,14 +3,12 @@
 use muo_primitives::{Direction, MessageType, Point3D, TimeSpan, utility};
 use muo_server::ids::MobileId;
 use muo_server::mobile::AccessLevel;
-use muo_server::mobile::part1::props_a;
 use muo_server::mobile::part2::{effects, messages};
-use muo_server::speech_event::SpeechEventArgs;
 use muo_server::world::World;
 
 use super::{ActionType, AiClass, ai, ai_mut, movement, set_action, timer};
 use crate::abilities::{self, MonsterAbilityTrigger};
-use crate::creature::data::{cd, cd_mut, read};
+use crate::creature::data::{cd, read};
 use crate::creature::enums::*;
 use crate::creature::misc::distance_sqrt;
 use crate::creature::vtable::ctype;
@@ -1015,10 +1013,4 @@ pub fn deactivate(w: &mut World, id: MobileId) {
             }
         });
     }
-}
-
-#[allow(dead_code)]
-fn _unused(w: &mut World, id: MobileId, e: &SpeechEventArgs) -> bool {
-    let _ = (props_a::core_aos(w), cd_mut(w, id).is_some(), e);
-    false
 }

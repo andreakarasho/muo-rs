@@ -9,7 +9,7 @@ use muo_server::item::ops as iops;
 use muo_server::mobile::AccessLevel;
 use muo_server::world::World;
 
-use super::aquarium::{self, AquariumData, StateData};
+use super::aquarium::{self, AquariumData};
 use super::fish;
 
 const GM: AccessLevel = AccessLevel::GameMaster;
@@ -200,6 +200,3 @@ pub fn configure(w: &mut World) {
     props::add(w, "Server.Items.BaseFish", FISH);
     props::add(w, "Server.Items.FishBowl", FISH_BOWL);
 }
-
-#[allow(dead_code)]
-fn _unused(_: StateData) {}

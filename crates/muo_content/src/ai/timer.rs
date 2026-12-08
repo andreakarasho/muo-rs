@@ -7,7 +7,7 @@ use muo_server::timer::{self, TimerHandle};
 use muo_server::world::World;
 
 use super::{ai, ai_mut, base, movement};
-use crate::creature::data::{cd, read};
+use crate::creature::data::read;
 use crate::creature::vtable::ctype;
 use crate::hooks::rnd;
 use crate::mx;
@@ -288,9 +288,4 @@ fn handle_detect_hidden(w: &mut World, id: MobileId) {
         a.timer.detect_hidden_max_delay = max;
         a.next_detect_hidden = next;
     }
-}
-
-#[allow(dead_code)]
-fn _unused(w: &World, id: MobileId) -> bool {
-    cd(w, id).is_some()
 }

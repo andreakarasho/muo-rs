@@ -132,6 +132,18 @@ impl Run {
         push_message(&mut self.failures, message);
     }
 
+    /// What `flush` would send, for a caller with no client: `Ok(responses)`, or `Err(failures)` when there are none.
+    pub fn take_result(&mut self) -> Result<Vec<String>, Vec<String>> {
+        let texts = |l: &mut Vec<(String, u32)>| l.drain(..).map(|e| entry_text(&e)).collect();
+        let r = if self.responses.is_empty() {
+            Err(texts(&mut self.failures))
+        } else {
+            Ok(texts(&mut self.responses))
+        };
+        self.failures.clear();
+        r
+    }
+
     /// `Flush`: the responses if there are any, else the failures.
     pub fn flush(&mut self, w: &mut World, from: MobileId, flush_to_log: bool) {
         if !self.responses.is_empty() {

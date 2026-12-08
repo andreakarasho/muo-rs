@@ -120,7 +120,8 @@ impl RecvBuffer {
         if self.data.is_empty() {
             self.data = vec![0; RECV_BUFFER_SIZE];
         }
-        if self.start > 0 && self.end == self.data.len() {
+        // Full means `end` at the last usable slot: the slice below never reaches `data.len()`.
+        if self.start > 0 && self.end >= self.data.len() - 1 {
             self.data.copy_within(self.start..self.end, 0);
             self.end -= self.start;
             self.start = 0;
@@ -151,6 +152,8 @@ pub struct NetState {
     pub(crate) id: usize,
     /// Unique per connection; slot ids are reused, this is not.
     pub(crate) serial: u64,
+    /// An unhandled packet has been logged (`trace`).
+    traced: bool,
     pub(crate) stream: Option<TcpStream>,
     local: Option<SocketAddr>,
     pub address: IpAddr,
@@ -228,6 +231,7 @@ impl NetState {
         Self {
             id,
             serial,
+            traced: false,
             connected: stream.is_some(),
             stream,
             local,
@@ -280,6 +284,11 @@ impl NetState {
     /// Slot in the transport's table; stable for the life of the connection.
     pub fn id(&self) -> usize {
         self.id
+    }
+
+    /// Unique per connection, unlike `id`.
+    pub fn serial(&self) -> u64 {
+        self.serial
     }
 
     pub fn running(&self) -> bool {
@@ -432,18 +441,12 @@ impl NetState {
             .get_or_insert_with(|| Box::new([0; 0x100]))[packet_id as usize] += 1;
     }
 
-    /// Returns the first packet id that exceeded the per-second threshold, else 0. Counts are cleared up to and
-    /// including that id; the later ones are left as they are.
-    pub fn check_packet_counts(&mut self) -> i32 {
-        let Some(counts) = self.packet_counts.as_mut() else {
-            return 0;
-        };
-        for (i, c) in counts.iter_mut().enumerate() {
-            if std::mem::take(c) > PACKET_PER_SECOND_THRESHOLD {
-                return i as i32;
-            }
-        }
-        0
+    /// The first packet id received more than the per-second threshold allows over the last `seconds`, else
+    /// `None`. Counts are cleared up to and including that id; the later ones are left as they are.
+    pub fn check_packet_counts(&mut self, seconds: i64) -> Option<u8> {
+        let counts = self.packet_counts.as_mut()?;
+        let limit = PACKET_PER_SECOND_THRESHOLD * seconds;
+        (0..=0xFF).find(|&i| std::mem::take(&mut counts[i as usize]) > limit)
     }
 
     // --- logging ---------------------------------------------------------------------------------
@@ -1224,8 +1227,14 @@ impl NetState {
     // --- diagnostics logs ------------------------------------------------------------------------
 
     /// `Trace`: appends the unhandled packet to `unhandled-packets.log`.
-    pub fn trace(&self, buffer: &[u8]) {
+    /// Logs the first unhandled packet of this connection, cut to 64 bytes: a client sending junk can't fill the
+    /// disk or stall the loop on file writes.
+    pub fn trace(&mut self, buffer: &[u8]) {
         let Some(first) = buffer.first() else { return };
+        if std::mem::replace(&mut self.traced, true) {
+            return;
+        }
+        let buffer = &buffer[..buffer.len().min(64)];
         let _ = (|| -> std::io::Result<()> {
             let mut f = std::fs::OpenOptions::new()
                 .create(true)
@@ -1266,6 +1275,17 @@ mod count_tests {
     use super::*;
 
     #[test]
+    fn a_full_buffer_makes_room_once_its_front_is_read() {
+        let mut r = RecvBuffer::default();
+        let n = r.writable().len();
+        r.push_for_test(&vec![0; n]);
+        assert!(r.writable().is_empty());
+        r.commit_read(2); // a ping handled; the rest is the start of a packet still arriving
+        assert_eq!(r.writable().len(), 2);
+        assert_eq!(r.len(), n - 2);
+    }
+
+    #[test]
     fn check_packet_counts_stops_at_the_first_hit_and_keeps_the_later_counts() {
         let mut ns = NetState::new(
             0,
@@ -1281,8 +1301,13 @@ mod count_tests {
             ns.update_packet_count(0x02);
             ns.update_packet_count(0x80);
         }
-        assert_eq!(ns.check_packet_counts(), 0x02);
-        assert_eq!(ns.check_packet_counts(), 0x80); // 0x80 was not cleared by the first call
-        assert_eq!(ns.check_packet_counts(), 0);
+        assert_eq!(ns.check_packet_counts(1), Some(0x02));
+        assert_eq!(ns.check_packet_counts(1), Some(0x80)); // 0x80 was not cleared by the first call
+        assert_eq!(ns.check_packet_counts(1), None);
+        // over a longer window the same counts are within the limit
+        for _ in 0..=PACKET_PER_SECOND_THRESHOLD {
+            ns.update_packet_count(0x00);
+        }
+        assert_eq!(ns.check_packet_counts(2), None);
     }
 }

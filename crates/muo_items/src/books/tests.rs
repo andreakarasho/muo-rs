@@ -158,3 +158,38 @@ fn content_match() {
     changed.pop();
     assert!(!c.is_match(&changed));
 }
+
+/// Only the reader's own book or one lying near them on their map can be rewritten.
+#[test]
+fn only_a_book_in_reach_can_be_written() {
+    use muo_primitives::Point3D;
+    use muo_server::map::MapId;
+    use muo_server::mobile::MOBILE_BASE;
+    let mut w = crate::test_world();
+    let book = (BLUE_BOOK.construct.unwrap())(&mut w);
+    assert!(data(&w, book).unwrap().writable);
+    let at = Point3D::new(100, 100, 0);
+    let person = |w: &mut World| {
+        let m = w.new_mobile(&MOBILE_BASE);
+        let mm = w.mobile_mut(m).unwrap();
+        (mm.map, mm.location) = (Some(MapId(0)), at);
+        m
+    };
+    let (owner, stranger) = (person(&mut w), person(&mut w));
+    let names = |w: &mut World, from| {
+        let serial = w.item(book).unwrap().serial.value().to_be_bytes();
+        writable_book(w, from, &mut SpanReader::new(&serial))
+    };
+
+    // in the owner's pack: the owner yes, the stranger next to them no
+    muo_server::mobile::part2::items::add_item(&mut w, owner, book);
+    assert_eq!(names(&mut w, owner), Some(book));
+    assert_eq!(names(&mut w, stranger), None);
+
+    // on the ground: anyone beside it on the same map, nobody at the same x/y on another map
+    let item = w.item_mut(book).unwrap();
+    (item.parent, item.map, item.location) = (None, Some(MapId(0)), at);
+    assert_eq!(names(&mut w, stranger), Some(book));
+    w.mobile_mut(stranger).unwrap().map = Some(MapId(1));
+    assert_eq!(names(&mut w, stranger), None);
+}
